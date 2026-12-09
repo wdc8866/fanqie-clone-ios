@@ -48,7 +48,7 @@ jobs:
           CI: "true"
         run: npx tauri ios build --no-sign --export-method debugging --ci
 
-      - name: Collect IPA (fallback: zip the .app)
+      - name: "Collect IPA (fallback: zip the .app)"
         run: |
           set -euo pipefail
           mkdir -p dist-ipa
