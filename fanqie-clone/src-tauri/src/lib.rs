@@ -50,6 +50,7 @@ fn mini_window(app: &AppHandle, payload: &Value) -> Result<Value, String> {
         }
         let _ = win.set_size(tauri::PhysicalSize::new(420u32, 640u32));
         let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+        #[cfg(desktop)]
         let _ = win.set_always_on_top(on_top);
         MINI_ON.store(true, Ordering::SeqCst);
     } else if !target && cur {
@@ -57,9 +58,11 @@ fn mini_window(app: &AppHandle, payload: &Value) -> Result<Value, String> {
             let _ = win.set_size(tauri::PhysicalSize::new(w, h));
             let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
         }
+        #[cfg(desktop)]
         let _ = win.set_always_on_top(false);
         MINI_ON.store(false, Ordering::SeqCst);
     } else if cur {
+        #[cfg(desktop)]
         let _ = win.set_always_on_top(on_top);
     }
     Ok(json!({
