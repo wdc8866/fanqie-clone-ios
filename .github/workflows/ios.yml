@@ -42,6 +42,14 @@ jobs:
           CI: "true"
         run: npx tauri ios init
 
+      - name: Debug iOS project
+        working-directory: fanqie-clone
+        run: |
+          ls -la src-tauri/gen/apple || true
+          find src-tauri/gen/apple -maxdepth 4 -name 'project.pbxproj' -print 2>/dev/null || true
+          find src-tauri/gen/apple -maxdepth 2 -type d | head -20 || true
+          npx tauri ios build --help || true
+
       - name: Build app (unsigned)
         working-directory: fanqie-clone
         run: |
