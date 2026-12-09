@@ -1,0 +1,46 @@
+/* Stable reader layout: side panels overlay the text column instead of shrinking it. */
+#readerOverlay .reader-toc {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  display: none;
+  flex-direction: column;
+  width: min(300px, 82vw);
+  flex: 0 0 auto;
+  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.22);
+  border-radius: 0;
+}
+#readerOverlay .reader-toc.open {
+  display: flex;
+}
+#readerOverlay .reader-toc-backdrop:not(.hidden) {
+  display: block;
+}
+#readerOverlay .reader-content {
+  scrollbar-gutter: stable;
+}
+
+/* Chrome overlays the text instead of shrinking it: showing/hiding the header
+   or footer must not move the reading area behind it. */
+#readerOverlay .reader-header,
+#readerOverlay .reader-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 7;
+}
+#readerOverlay .reader-header {
+  top: 0;
+}
+#readerOverlay .reader-footer {
+  bottom: 0;
+  max-height: 100%;
+}
+/* Keep the text geometry fixed regardless of chrome visibility: the footer's
+   measured height no longer feeds into the reading viewport or its padding. */
+#readerOverlay .reader-content {
+  padding-bottom: 30px;
+  scroll-padding-bottom: 30px;
+}

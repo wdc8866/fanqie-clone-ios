@@ -1,0 +1,407 @@
+/* ===========================================================================
+   UI refresh · app frame (shared by every platform)
+   ---------------------------------------------------------------------------
+   Desktop windows (body.desktop-shell, Windows / macOS / Linux):
+     • a slim, flat title bar spanning the window (drag region, brand, status,
+       window controls) instead of a floating card;
+     • a left navigation sidebar instead of a horizontal tab card, which gives
+       the content ~100px more height at the default 1180×760 window;
+     • the sidebar collapses to an icon rail below 1100px.
+   Phones (body.mobile-shell ≤ 720px) keep the bottom navigation, restyled as
+   a Material 3 navigation bar (icon in an active pill, label below).
+   Platform specifics (caption buttons, traffic lights, safe areas, Android
+   system bars, tablets) live in refresh/<platform>.css, never here.
+   ======================================================================== */
+
+/* ---- Desktop: title bar + sidebar ------------------------------------- */
+body.desktop-shell .app-shell {
+  max-width: none;
+  padding: 0 calc(var(--ds-frame-gap) + var(--safe-area-right)) calc(var(--ds-frame-gap) + var(--safe-area-bottom)) 0;
+  grid-template-columns: var(--ds-sidebar-w) minmax(0, 1fr);
+  grid-template-rows: var(--ds-titlebar-h) auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "topbar topbar"
+    "navigation announcement"
+    "navigation content"
+    "navigation jobs";
+  row-gap: 0;
+  column-gap: 0;
+}
+
+:root[data-app-density] body.desktop-shell .app-shell > .topbar {
+  display: flex;
+  align-items: center;
+  min-height: var(--ds-titlebar-h);
+  /* Caption buttons sit flush with the window's right edge. */
+  margin-right: calc(-1 * (var(--ds-frame-gap) + var(--safe-area-right)));
+  padding: 0 0 0 var(--ds-space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.desktop-shell .topbar-main {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ds-space-3);
+}
+
+body.desktop-shell .brand-block {
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+}
+
+body.desktop-shell .brand-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--ds-radius-sm);
+}
+
+body.desktop-shell .brand-title {
+  font-size: var(--ds-text-body);
+  font-weight: var(--ds-weight-strong);
+  letter-spacing: 0.02em;
+}
+
+body.desktop-shell .brand-block {
+  grid-column: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* Never wrap the title bar into two rows (legacy ≤ 900px rules did). */
+body.desktop-shell .topbar-status {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: center;
+  grid-column: 2;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  gap: var(--ds-space-2);
+  border-radius: 0;
+  background: transparent;
+}
+
+body.desktop-shell .topbar-status .status-label {
+  display: none;
+}
+
+body.desktop-shell .topbar-status > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+body.desktop-shell .topbar-status .status-value {
+  overflow: hidden;
+  max-width: 28ch;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-caption);
+  font-weight: var(--ds-weight-medium);
+}
+
+body.desktop-shell .language-select {
+  min-height: var(--ds-control-sm);
+  border-color: var(--ds-border);
+  background: transparent;
+}
+
+body.desktop-shell .theme-toggle {
+  width: var(--ds-control-sm);
+  height: var(--ds-control-sm);
+  border: 0;
+  border-radius: var(--ds-radius-full);
+  background: transparent;
+  color: var(--ds-text-muted);
+}
+
+body.desktop-shell .theme-toggle:hover {
+  background: var(--ds-state-hover);
+  color: var(--ds-text);
+}
+
+/* Generic caption buttons; refresh/windows|macos|linux.css restyle them. */
+body.desktop-shell .window-controls {
+  align-self: stretch;
+  gap: 0;
+  margin-left: var(--ds-space-1);
+}
+
+body.desktop-shell .window-control {
+  width: 44px;
+  height: var(--ds-titlebar-h);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ds-text-muted);
+}
+
+body.desktop-shell .window-control:hover {
+  background: var(--ds-state-hover);
+  color: var(--ds-text);
+}
+
+body.desktop-shell .window-control-close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+/* Sidebar navigation. */
+body.desktop-shell .tabbar {
+  position: static;
+  z-index: auto;
+  grid-area: navigation;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ds-space-1);
+  min-height: 0;
+  padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-3);
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.desktop-shell .tabbar .nav-item {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  gap: var(--ds-space-3);
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 var(--ds-space-4);
+  border: 0;
+  border-radius: var(--ds-radius-full);
+  background: transparent;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-body);
+  font-weight: var(--ds-weight-medium);
+  transition: background var(--ds-motion-fast) var(--ds-ease), color var(--ds-motion-fast) var(--ds-ease);
+}
+
+body.desktop-shell .tabbar .nav-item:hover {
+  background: var(--ds-state-hover);
+  color: var(--ds-text);
+}
+
+body.desktop-shell .tabbar .nav-item.active {
+  background: var(--ds-accent-soft);
+  color: var(--ds-on-accent-soft);
+  font-weight: var(--ds-weight-strong);
+}
+
+body.desktop-shell .tabbar .nav-icon,
+body.desktop-shell .tabbar .nav-icon svg {
+  flex-basis: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+/* Content column. */
+body.desktop-shell .announcement-rail {
+  margin-bottom: var(--ds-frame-gap);
+}
+
+body.desktop-shell .view-stack {
+  min-height: 0;
+}
+
+:root[data-app-density] body.desktop-shell .view-stack > .view {
+  padding: 0;
+}
+
+body.desktop-shell .content-grid {
+  gap: var(--ds-frame-gap);
+}
+
+body.desktop-shell .view .panel-shell {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-panel);
+}
+
+body.desktop-shell .job-drawer {
+  margin-top: var(--ds-frame-gap);
+}
+
+/* Medium windows: the sidebar becomes an icon rail with labels below. */
+@media (max-width: 1099px) {
+  body.desktop-shell .app-shell {
+    grid-template-columns: var(--ds-rail-w) minmax(0, 1fr);
+  }
+
+  body.desktop-shell .tabbar {
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-2) var(--ds-space-1);
+  }
+
+  body.desktop-shell .tabbar .nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--ds-space-1);
+    width: 64px;
+    height: 56px;
+    min-height: 56px;
+    padding: 0;
+    border-radius: var(--ds-radius-md);
+    font-size: var(--ds-text-caption);
+  }
+
+  body.desktop-shell .tabbar .nav-item.active {
+    font-weight: var(--ds-weight-medium);
+  }
+}
+
+/* Narrow desktop windows: drop the status text, keep the controls. */
+@media (max-width: 820px) {
+  body.desktop-shell .topbar-status > :first-child {
+    display: none;
+  }
+
+  body.desktop-shell .brand-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Short desktop windows (e.g. 1000×420): tighten the sidebar / rail items so
+   all six destinations fit without the navigation column scrolling. */
+@media (max-height: 560px) {
+  body.desktop-shell .tabbar {
+    gap: 2px;
+    padding-top: var(--ds-space-1);
+    padding-bottom: var(--ds-space-1);
+  }
+
+  body.desktop-shell .tabbar .nav-item {
+    height: var(--ds-control-sm);
+    min-height: var(--ds-control-sm);
+  }
+}
+
+@media (max-width: 1099px) and (max-height: 560px) {
+  body.desktop-shell .tabbar .nav-item {
+    height: 48px;
+    min-height: 48px;
+  }
+}
+
+/* ---- Phones: frame rows + one-row app bar ------------------------------ */
+/* The legacy phone grid used `auto` for every row inside a 100dvh shell, so
+   the spare height was split across the app bar and the empty announcement /
+   jobs rows (the 390×844 app bar grew to 111px and the content started at
+   215px). The content row now takes the spare height instead, and the app bar
+   stays a single row at every compact width. Safe-area / system-bar padding
+   and the bottom navigation inset stay with the legacy and platform layers. */
+@media (max-width: 720px), (max-width: 980px) and (max-height: 500px) {
+  body.mobile-shell .app-shell {
+    grid-template-rows: auto auto 1fr auto 0px;
+    align-content: start;
+  }
+
+  :root[data-app-density] body.mobile-shell .app-shell > .topbar {
+    align-self: start;
+    padding: var(--ds-space-2) var(--ds-space-3);
+  }
+
+  body.mobile-shell .topbar-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ds-space-2);
+  }
+
+  body.mobile-shell .brand-block {
+    grid-column: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  body.mobile-shell .brand-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.mobile-shell .topbar-status {
+    grid-column: 2;
+    width: auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  body.mobile-shell .topbar-status > :first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  body.mobile-shell .topbar-status .status-value {
+    overflow: hidden;
+    max-width: 24ch;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---- Phones: Material 3 bottom navigation bar -------------------------- */
+@media (max-width: 720px) {
+  body.mobile-shell .tabbar {
+    gap: 0;
+    padding-top: var(--ds-space-2);
+    border: 0;
+    border-top: 1px solid var(--ds-border);
+    border-radius: 0;
+    background: var(--m3-surface-container);
+    box-shadow: none;
+  }
+
+  body.mobile-shell .tabbar .nav-item {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--ds-space-1);
+    height: auto;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ds-text-muted);
+    font-size: var(--ds-text-caption);
+    font-weight: var(--ds-weight-medium);
+  }
+
+  body.mobile-shell .tabbar .nav-icon {
+    display: inline-grid;
+    flex: 0 0 auto;
+    width: 56px;
+    height: 30px;
+    border-radius: var(--ds-radius-full);
+    transition: background var(--ds-motion-fast) var(--ds-ease);
+  }
+
+  body.mobile-shell .tabbar .nav-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  body.mobile-shell .tabbar .nav-item.active {
+    background: transparent;
+    color: var(--ds-text);
+    font-weight: var(--ds-weight-strong);
+  }
+
+  body.mobile-shell .tabbar .nav-item.active .nav-icon {
+    background: var(--ds-accent-soft);
+    color: var(--ds-on-accent-soft);
+  }
+}

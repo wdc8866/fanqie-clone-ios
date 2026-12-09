@@ -1,0 +1,628 @@
+/* 阅读器扩展：九宫格、翻页动效、底部信息栏、排版细项、显示模式。参考 fqapp。
+   所有排版变量都带回退值，回退值就是 components.css 里原来的写法。 */
+
+.reader-content .reader-paragraph:not(.reader-image-paragraph) {
+  margin-bottom: var(--rx-para-gap, 0.85em);
+  text-indent: var(--rx-indent, 2em);
+  text-align: var(--rx-align, start);
+  font-weight: var(--rx-weight, 400);
+  letter-spacing: var(--rx-letter-spacing, normal);
+}
+
+.reader-content .reader-paragraph,
+.reader-content .reader-chapter-heading {
+  font-family: var(--rx-font-family, inherit);
+}
+
+.reader-content .reader-chapter-heading {
+  font-size: var(--rx-title-size, 22px);
+  text-align: var(--rx-title-align, start);
+}
+
+/* Issue #460：左右边距分开设（原来的 pad_inline 迁移成左右两个值）。 */
+.reader-overlay[data-rx-pad-left] .reader-content {
+  padding-left: calc(var(--rx-pad-left) + var(--safe-area-left));
+}
+
+.reader-overlay[data-rx-pad-right] .reader-content {
+  padding-right: calc(var(--rx-pad-right) + var(--safe-area-right));
+}
+
+body.reader-paged .reader-overlay[data-rx-pad-top] .reader-content {
+  /* #465：Android 收起工具栏时怎么避开应用内状态条，按“正文避开状态条”设置（见 components.css）。 */
+  padding-top: calc(max(var(--rx-pad-top, 32px), var(--reader-header-reserve, 0px), var(--reader-top-floor, 0px)) + var(--safe-area-top) + var(--reader-top-extra, 0px));
+  scroll-padding-top: calc(max(var(--rx-pad-top, 32px), var(--reader-header-reserve, 0px), var(--reader-top-floor, 0px)) + var(--safe-area-top) + var(--reader-top-extra, 0px));
+}
+
+/* “正文避开状态条”只对 Android 应用内状态条有意义，其它平台不显示。 */
+body:not(.android-shell) .rx-android-only {
+  display: none;
+}
+
+body.reader-paged .reader-overlay[data-rx-pad-bottom] .reader-content {
+  padding-bottom: calc(max(var(--rx-pad-bottom, 32px), var(--reader-info-reserve, 0px)) + var(--reader-content-bottom-inset, var(--reader-bottom-inset, 0px)));
+}
+
+/* User-customized bottom actions override responsive flex/grid declarations. */
+.reader-controls > [hidden] {
+  display: none !important;
+}
+
+/* 翻页动效：只有新的一页做入场动画，滚动位置已经先到位。 */
+body.reader-paged .reader-content {
+  overflow-x: hidden;
+}
+
+.reader-content-inner.rx-turn-slide-next {
+  animation: rx-turn-slide-next 220ms ease-out;
+}
+
+.reader-content-inner.rx-turn-slide-prev {
+  animation: rx-turn-slide-prev 220ms ease-out;
+}
+
+.reader-content-inner.rx-turn-fade {
+  animation: rx-turn-fade 200ms ease-out;
+}
+
+@keyframes rx-turn-slide-next {
+  from { transform: translateX(28%); opacity: 0.35; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes rx-turn-slide-prev {
+  from { transform: translateX(-28%); opacity: 0.35; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes rx-turn-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-content-inner.rx-turn-slide-next,
+  .reader-content-inner.rx-turn-slide-prev,
+  .reader-content-inner.rx-turn-fade {
+    animation: none;
+  }
+}
+
+/* 底部阅读信息栏：压在正文下边距里，沉浸模式也显示。#460：离底距离是页脚下边距。 */
+.rx-status-line {
+  position: absolute;
+  bottom: calc(var(--rx-info-pad-bottom, 4px) + var(--reader-content-bottom-inset, var(--rx-status-bottom-safe, 0px)));
+  left: var(--rx-status-left, 0px);
+  width: var(--rx-status-width, 100%);
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 calc(clamp(16px, 5vw, 80px) + var(--safe-area-right)) 0 calc(clamp(16px, 5vw, 80px) + var(--safe-area-left));
+  box-sizing: border-box;
+  color: var(--reader-text-2);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  opacity: 0.85;
+}
+
+/* Issue #460：页眉和底部信息栏放在正文框的同一列里，左右先跟随正文边距，
+   设了页眉 / 页脚自己的左右边距时再覆盖。 */
+.rx-header-line {
+  position: absolute;
+  top: var(--rx-header-top, 4px);
+  left: var(--rx-status-left, 0px);
+  width: var(--rx-status-width, 100%);
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 calc(clamp(16px, 5vw, 80px) + var(--safe-area-right)) 0 calc(clamp(16px, 5vw, 80px) + var(--safe-area-left));
+  box-sizing: border-box;
+  color: var(--reader-text-2);
+  font-size: 11px;
+  line-height: 16px;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  opacity: 0.85;
+}
+
+.rx-header-line > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reader-overlay[data-rx-pad-left] .rx-status-line,
+.reader-overlay[data-rx-pad-left] .rx-header-line {
+  padding-left: calc(var(--rx-pad-left) + var(--safe-area-left));
+}
+
+.reader-overlay[data-rx-pad-right] .rx-status-line,
+.reader-overlay[data-rx-pad-right] .rx-header-line {
+  padding-right: calc(var(--rx-pad-right) + var(--safe-area-right));
+}
+
+.reader-overlay[data-rx-header-pad-left] .rx-header-line {
+  padding-left: calc(var(--rx-header-pad-left) + var(--safe-area-left));
+}
+
+.reader-overlay[data-rx-header-pad-right] .rx-header-line {
+  padding-right: calc(var(--rx-header-pad-right) + var(--safe-area-right));
+}
+
+.reader-overlay[data-rx-info-pad-left] .rx-status-line {
+  padding-left: calc(var(--rx-info-pad-left) + var(--safe-area-left));
+}
+
+.reader-overlay[data-rx-info-pad-right] .rx-status-line {
+  padding-right: calc(var(--rx-info-pad-right) + var(--safe-area-right));
+}
+
+.rx-status-line[hidden],
+.rx-header-line[hidden] {
+  display: none;
+}
+
+/* 墨水屏：关掉动画、过渡和阴影，边框一律纯黑。 */
+.reader-overlay[data-rx-display="eink"] *,
+.reader-overlay[data-rx-display="eink"] *::before,
+.reader-overlay[data-rx-display="eink"] *::after {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.reader-overlay[data-rx-display="eink"] .reader-header,
+.reader-overlay[data-rx-display="eink"] .reader-footer {
+  border-color: #000000;
+}
+
+.reader-overlay[data-rx-display="eink"] .rx-status-line,
+.reader-overlay[data-rx-display="eink"] .rx-header-line {
+  color: #000000;
+  opacity: 1;
+}
+
+/* 设置面板 */
+.rx-settings .format-toggle {
+  flex-wrap: wrap;
+}
+
+.rx-tap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 360px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.rx-tap-grid[hidden] {
+  display: none;
+}
+
+.rx-tap-grid select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  text-align: center;
+}
+
+.rx-tap-grid select[data-action="menu"] {
+  font-weight: 700;
+}
+
+.rx-range-row {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) minmax(0, 1fr) 4.5em;
+  align-items: center;
+  gap: 10px;
+  max-width: 520px;
+}
+
+.rx-range-row output {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rx-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(86vh, 900px);
+  overflow: hidden;
+}
+
+.rx-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 2px 0 8px;
+  background: var(--panel-strong, var(--panel, #20242a));
+}
+
+.rx-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.reader-overlay.reader-chrome-hidden .rx-status-line {
+  --rx-status-bottom-safe: var(--reader-bottom-inset, var(--safe-area-bottom));
+}
+
+/* 划线与长按段落菜单 */
+.reader-paragraph.rx-underlined .reader-paragraph-text {
+  text-decoration-line: underline;
+  text-decoration-color: var(--reader-accent, var(--accent, currentColor));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.28em;
+  text-decoration-skip-ink: none;
+}
+
+.reader-paragraph.rx-para-active {
+  background: rgba(128, 128, 128, 0.12);
+  background: color-mix(in srgb, var(--reader-accent, #888) 12%, transparent);
+  border-radius: 4px;
+}
+
+.rx-para-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--reader-border, var(--line));
+  border-radius: 12px;
+  background: var(--reader-surface-1, var(--surface-1));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.rx-para-menu[hidden] {
+  display: none;
+}
+
+.rx-para-menu button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--reader-text-1, var(--text-1));
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rx-para-menu button:hover,
+.rx-para-menu button:focus-visible {
+  background: rgba(128, 128, 128, 0.16);
+  background: color-mix(in srgb, var(--reader-accent, #888) 16%, transparent);
+}
+
+/* 正文替换规则 */
+.rx-rule-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rx-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.rx-rule-text {
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.rx-rule-flags {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.rx-rule-form,
+.rx-rule-try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rx-rule-form input[type="text"],
+.rx-rule-try input[type="text"] {
+  flex: 1 1 10em;
+  min-width: 0;
+}
+
+/* 阅读统计（reader_stats.js）：汇总卡片、16 周热力图、最近读过、每日记录 */
+.rs-dialog {
+  width: min(640px, calc(100vw - 24px));
+}
+
+.rs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+  border-radius: 8px;
+}
+
+.rs-card-label {
+  color: var(--text-2);
+  font-size: 0.82em;
+}
+
+.rs-card-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-section {
+  margin-top: 12px;
+}
+
+.rs-heatmap,
+.rs-heat-legend {
+  display: flex;
+  gap: 3px;
+}
+
+.rs-heatmap {
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.rs-heat-col {
+  display: grid;
+  grid-template-rows: repeat(7, 12px);
+  gap: 3px;
+}
+
+.rs-heat-cell {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.rs-heat-cell.rs-heat-empty {
+  background: transparent;
+}
+
+.rs-heat-cell[data-level="1"] { background: rgba(232, 93, 71, 0.3); background: color-mix(in srgb, var(--accent, #e85d47) 30%, transparent); }
+.rs-heat-cell[data-level="2"] { background: rgba(232, 93, 71, 0.55); background: color-mix(in srgb, var(--accent, #e85d47) 55%, transparent); }
+.rs-heat-cell[data-level="3"] { background: rgba(232, 93, 71, 0.78); background: color-mix(in srgb, var(--accent, #e85d47) 78%, transparent); }
+.rs-heat-cell[data-level="4"] { background: var(--accent, #e85d47); }
+
+.rs-heat-legend {
+  align-items: center;
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 0.8em;
+}
+
+.rs-list,
+.rs-day-books {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rs-row,
+.rs-day-books li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.rs-list > li + li {
+  border-top: 1px solid var(--line, rgba(128, 128, 128, 0.2));
+}
+
+.rs-row-name,
+.rs-day-books li span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-row-meta,
+.rs-day-books li span:last-child {
+  flex: none;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-day-books li {
+  padding: 2px 0 2px 12px;
+  font-size: 0.9em;
+}
+
+/* Issue #434：自定义翻页按键。 */
+.rx-page-keys {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.rx-page-keys [data-rx-page-keys] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--reader-text-2, inherit);
+}
+
+/* official.js：书签、官方记录、每话评论 */
+.oc-dialog { max-width: 560px; }
+.oc-tabs { margin-bottom: 12px; flex-wrap: wrap; }
+.oc-list { list-style: none; margin: 0; padding: 0; }
+.oc-row { display: flex; align-items: center; gap: 8px; }
+.oc-row-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  background: none; border: 0; padding: 6px 0; text-align: left; color: inherit; cursor: pointer;
+}
+.oc-row-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.oc-row-text .rs-row-meta, .oc-row-main .rs-row-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-cover { width: 40px; height: 54px; object-fit: cover; border-radius: 6px; flex: none; }
+.oc-font-preview { display: block; max-width: 180px; max-height: 28px; margin-top: 4px; object-fit: contain; object-position: left center; }
+.oc-dict-pinyin { font-weight: 400; color: var(--text-secondary, inherit); margin-left: 6px; }
+.oc-comment { padding: 8px 0; border-bottom: 1px solid var(--ds-border, rgba(0, 0, 0, 0.08)); }
+.oc-comment p { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; }
+.oc-empty { padding: 12px 0; }
+
+/* official_extras.js：书内搜索、本章热门、相似书 */
+.oc-search-form { display: flex; gap: 8px; margin-bottom: 8px; }
+.oc-search-form .text-input { flex: 1; min-width: 0; }
+.oc-search-chapter { display: block; padding: 8px 0; border-bottom: 1px solid var(--ds-border, rgba(0, 0, 0, 0.08)); }
+.oc-search-hits { list-style: none; margin: 4px 0 0; padding: 0; }
+.oc-search-hit {
+  display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit;
+  padding: 6px 0; cursor: pointer; line-height: 1.5; overflow-wrap: anywhere;
+}
+.oc-search-hit mark { background: color-mix(in srgb, var(--ds-accent, #e8590c) 28%, transparent); color: inherit; border-radius: 2px; }
+.oc-author-speak { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reader-paragraph.oc-hot-para .reader-paragraph-text { text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 4px; }
+.oc-related { margin-top: 18px; }
+.oc-related-title { font-size: 1rem; margin: 0 0 8px; }
+.oc-related-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.oc-related-card {
+  flex: none; width: 92px; display: flex; flex-direction: column; gap: 4px; text-align: left;
+  background: none; border: 0; padding: 0; color: inherit; cursor: pointer; scroll-snap-align: start;
+}
+.oc-related-card img, .oc-related-cover { width: 92px; height: 124px; object-fit: cover; border-radius: 8px; background: var(--ds-surface-2, rgba(0, 0, 0, 0.06)); }
+.oc-related-name { font-size: 0.85rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.oc-related-card .rs-row-meta { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 短剧 / 漫画书城分类 */
+.media-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.media-category-bar { display: grid; gap: 10px; margin: 4px 0 12px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
+.media-category-group-name { font-size: 0.8rem; opacity: 0.7; margin-bottom: 4px; }
+.media-category-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.media-category-chips .chip-button {
+  border: 1px solid var(--ds-border, rgba(0, 0, 0, 0.14)); background: transparent; color: inherit;
+  border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; min-height: 32px;
+}
+.media-category-chips .chip-button.active { background: var(--ds-accent, #e8590c); color: #fff; border-color: transparent; }
+.media-category-more { display: flex; justify-content: center; margin: 12px 0; }
+
+/* 短剧「看原著」条、漫画详情底部「看完还能看」 */
+.media-extras { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, rgba(127, 127, 127, 0.08)); }
+.media-recommend { margin: 14px 0 6px; display: grid; gap: 8px; }
+
+/* 官方记录「阅读统计」、阅读器「纠错」 */
+.oc-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+.oc-stats .rs-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, rgba(127, 127, 127, 0.08)); }
+.oc-stats dt { font-size: 12px; opacity: 0.7; }
+.oc-stats dd { margin: 0; font-size: 18px; font-weight: 600; }
+.oc-typo-form { display: grid; gap: 10px; }
+.oc-typo-form label { display: grid; gap: 4px; }
+
+/* 互动短剧：每集播完弹出的剧情选项 */
+.drama-interactive-box {
+  position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 30;
+  width: min(92%, 420px); display: grid; gap: 10px; padding: 14px; border-radius: 14px;
+  background: rgba(0, 0, 0, 0.78); color: #fff; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+.drama-interactive-prompt { margin: 0; font-weight: 600; text-align: center; }
+.drama-interactive-choices { display: grid; gap: 8px; }
+.drama-interactive-choices .primary-button { min-height: 44px; white-space: normal; }
+.drama-interactive-tools { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.drama-interactive-tools .ghost-button { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+
+/* 听书弹幕：听书面板里滚动显示的官方听书弹幕 */
+.listen-danmaku { display: grid; gap: 4px; margin: 6px 0; font-size: 13px; }
+.listen-danmaku span { padding: 3px 10px; border-radius: 999px; background: var(--surface-2, rgba(127, 127, 127, 0.1)); justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 短剧离线下载队列 */
+.dq-row { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.dq-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dq-dir { word-break: break-all; opacity: 0.7; }
+.dq-error { color: var(--ds-danger, #d4380d); }
+.dq-bar { height: 4px; border-radius: 2px; background: var(--ds-line, rgba(127, 127, 127, 0.2)); overflow: hidden; }
+.dq-bar > span { display: block; height: 100%; background: var(--ds-accent, #ff6b00); transition: width 0.2s ease; }
+.dq-actions { flex-wrap: wrap; gap: 6px; }
+.media-row.is-offline [data-download-id] { opacity: 0.6; }
+
+/* Issue #499: opt-in facing-page spread for landscape desktop/tablet reading. */
+body.reader-spread .reader-content {
+  --reader-spread-gap: clamp(32px, 4vw, 64px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  /* The spread (two columns plus the gutter) must exactly fill one turn viewport.
+     Keep safe-area padding, then extend the text box back into that reserved area below. */
+  padding-left: calc(var(--reader-spread-gap) / 2 + var(--safe-area-left, 0px)) !important;
+  padding-right: calc(var(--reader-spread-gap) / 2 + var(--safe-area-right, 0px)) !important;
+}
+body.reader-spread .reader-content::-webkit-scrollbar { display: none; }
+body.reader-spread .reader-content-inner {
+  /* Issue #518: the spread box has to be exactly one turn viewport wide. Chrome lays
+     a multicol container out as the requested columns first and then overflows the
+     rest of the content into more columns to the right, so a container narrower than
+     the viewport (720 / 960 / 1200px inside a 1280px viewport) both squeezed its two
+     columns and left the next overflow columns visible in the empty space beside it:
+     three or four "pages" on screen, and only 「铺满」 looked right. A width cap
+     cannot be expressed here at all — every narrower box reintroduces the overflow
+     columns — so spread mode is always viewport-wide with exactly two columns.
+     The toolbar width choice still applies here, but through --reader-spread-gap
+     (app.js READER_SPREAD_GAPS): a wider gutter makes each of the two columns
+     narrower, and .reader-content derives its side padding from the same variable
+     so one turn stays exactly one clientWidth wide. */
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0 auto;
+  column-count: 2;
+  column-gap: var(--reader-spread-gap);
+  column-fill: auto;
+  column-rule: 1px solid color-mix(in srgb, var(--reader-border) 35%, transparent);
+}
+/* Avoid column-span: all on chapter headings: Chromium mislays following multi-page chapters
+   into a huge off-screen multicol row, leaving blank spreads (Issue #503). */
+body.reader-spread .reader-chapter-section + .reader-chapter-section {
+  break-before: column;
+  margin-top: 0;
+  padding-top: 24px;
+  border-top: 0;
+}
+body.reader-spread .reader-page-tail { display: none !important; }
+body.reader-spread .reader-page-guard { display: none !important; }

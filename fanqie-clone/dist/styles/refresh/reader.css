@@ -1,0 +1,103 @@
+/* UI refresh · reader
+   阅读器：.reader-overlay 及其内部全部 .reader-*、.toc-*（不含段评弹窗）。
+   只使用 refresh/foundation.css 中的 --ds-* 设计令牌；不得修改其他文件负责的选择器。 */
+
+
+/* Issue #513: identify the open book beside the TOC label, with details as a
+   separate, keyboard-accessible action. */
+#readerOverlay .reader-toc-head {
+  align-items: center;
+  gap: 8px;
+}
+
+#readerOverlay .reader-toc-heading {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+#readerOverlay .reader-toc-book-cover {
+  /* Issue #513 follow-up: the thumbnail was too small to work as a visual anchor
+     (a user asked for it to match the detail page's cover). It stays compact — the
+     head is one row — but reads as a cover: 56x77 keeps the detail page's ratio. */
+  width: 56px;
+  height: 77px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--reader-surface-2, var(--reader-surface-1));
+}
+
+#readerOverlay .reader-toc-book-cover img,
+#readerOverlay .reader-toc-book-cover .cover-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#readerOverlay .reader-toc-book-cover .cover-fallback {
+  display: grid;
+  place-items: center;
+  color: var(--reader-text-muted, currentColor);
+  font-size: 1.1rem;
+}
+
+#readerOverlay .reader-toc-heading-copy {
+  min-width: 0;
+}
+
+#readerOverlay .reader-book-details {
+  display: inline-flex;
+}
+
+/* #513: the whole point was that the TOC head wastes space, so on phone widths
+   the head stays a single row and the buttons scroll sideways instead of being
+   pushed onto a second line. The 721-980px band keeps the two-column action
+   grid that refresh/calm.css already lays out for tablet widths. */
+@media (max-width: 720px) {
+  body.mobile-shell #readerOverlay .reader-toc-head {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  body.mobile-shell #readerOverlay .reader-toc-head > .reader-toc-heading {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  body.mobile-shell #readerOverlay .reader-toc-head > .reader-toc-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* #513: 44x60 (the detail page's phone cover is 84x116) is as large as the single
+     row allows while the 目录 title and the action row still fit beside it. */
+  body.mobile-shell #readerOverlay .reader-toc-book-cover {
+    width: 44px;
+    height: 60px;
+  }
+
+  /* The cover is the anchor now; the panel already carries
+     aria-label="章节目录", so the word is redundant below 420px. */
+  body.mobile-shell #readerOverlay .reader-toc-heading-copy > .section-title {
+    display: none;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 980px) {
+  body.mobile-shell #readerOverlay .reader-toc-head > .reader-toc-heading {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  body.mobile-shell #readerOverlay .reader-toc-head > .reader-toc-actions {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

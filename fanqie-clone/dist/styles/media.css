@@ -1,0 +1,1401 @@
+/* 短剧 / 漫画视图样式。复用现有 token、panel-shell 与 result-card 体系。 */
+
+.media-grid {
+  min-height: 0;
+}
+
+.media-search-panel,
+.media-detail-panel {
+  min-height: 0;
+}
+
+.media-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.media-detail-head {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.media-cover {
+  width: 96px;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel-2);
+}
+
+.media-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-cover-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--text-3);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.media-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.media-title {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.media-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.media-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.media-save-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.media-save-row .text-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.media-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.media-toolbar-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.media-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.media-row:hover {
+  border-color: var(--line);
+  background: var(--panel-2);
+}
+
+.media-row-index {
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.media-row-main {
+  min-width: 0;
+}
+
+.media-row-title {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-row-meta {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-row-action {
+  min-width: 64px;
+}
+
+.media-row-action[disabled] {
+  opacity: 0.6;
+}
+
+.media-empty {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.media-status {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.media-status.error {
+  color: var(--danger-text);
+}
+
+.media-card-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 720px) {
+  .media-detail-head {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .media-cover {
+    width: 72px;
+  }
+
+  .media-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+  }
+}
+
+/* ---- 评论区（短剧 group_type=26 / 漫画复用书评链路） ---- */
+
+.media-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel-2);
+}
+
+.media-comments-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.media-comments-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.media-comments-count {
+  margin-left: 4px;
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.media-comments-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-comments-sort {
+  min-width: 72px;
+}
+
+.media-comment-post {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.media-comment-post textarea {
+  resize: vertical;
+  min-height: 52px;
+  width: 100%;
+}
+
+.media-comment-post-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-comment-post-row .accent-button {
+  margin-left: auto;
+}
+
+.media-comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.media-comment {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.media-comment-avatar {
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel-3);
+}
+
+.media-comment-avatar img,
+.media-comment-avatar .media-cover-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  font-size: 15px;
+}
+
+.media-comment-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.media-comment-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.media-comment-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.media-comment-text {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.media-comment-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.media-comment-images img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.media-comment-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.media-comment-time {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.media-comment-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.media-comment-like,
+.media-comment-reply-toggle,
+.media-reply-target {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.media-comment-like.active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.media-comment-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel-3);
+}
+
+.media-reply-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.media-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.media-reply-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-reply-name {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.media-reply-time {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.media-reply-target {
+  margin-left: auto;
+}
+
+.media-reply-text {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.media-reply-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-reply-composer .text-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.media-comments-more {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .media-comment {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .media-comment-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .media-comment-images img {
+    width: 76px;
+    height: 76px;
+  }
+}
+
+/* ==================================================================
+   短剧 / 漫画：滚动容器修正
+   shell.css 只给 #searchResults / #bookDetailPanel 绑定了滚动，
+   短剧与漫画复用同一套 discover-grid 皮肤却换了容器 id，结果列表与
+   详情面板在 overflow:hidden 的 panel 里被直接裁掉（<=980px 尤其明显）。
+   ================================================================== */
+
+#dramaResults,
+#comicResults {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+#dramaDetailPanel,
+#comicDetailPanel {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* 手机整页滚动的布局（<=720px、横屏手机）：responsive.css 把面板改成 height:auto、
+   overflow:visible，让整页跟着手指滚，但只放开了 #searchResults / #bookDetailPanel。
+   短剧和漫画的列表、详情还留着上面的 overflow:auto + overscroll-behavior:contain：
+   面板没有固定高度，列表撑到和内容一样高，自己滚不动；contain 又不让滑动传给页面，
+   手指落在列表上就整页划不动（推荐列表、搜索结果、详情页都一样）。这里和小说页一样放开。 */
+@media (max-width: 720px) {
+  .media-search-panel #dramaResults,
+  .media-search-panel #comicResults,
+  .media-detail-panel #dramaDetailPanel,
+  .media-detail-panel #comicDetailPanel {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 980px) and (max-height: 500px) {
+  body.mobile-shell .media-search-panel #dramaResults,
+  body.mobile-shell .media-search-panel #comicResults,
+  body.mobile-shell .media-detail-panel #dramaDetailPanel,
+  body.mobile-shell .media-detail-panel #comicDetailPanel {
+    overflow: visible;
+  }
+}
+
+/* 详情内容跟随父面板滚动，避免嵌套滚动条把剧集列表压成一条缝。 */
+.media-detail {
+  overflow: visible;
+  padding-right: 0;
+}
+
+.media-list {
+  overflow: visible;
+}
+
+.media-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.media-row-primary {
+  min-width: 56px;
+}
+
+.media-row-action {
+  min-width: 56px;
+}
+
+/* ==================================================================
+   短剧在线播放器
+   ================================================================== */
+
+.player-overlay {
+  position: fixed;
+  /* Issue #362: longhands first for WebViews older than Chrome 87. */
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #05070a;
+  color: #eef1f5;
+}
+
+.player-overlay.hidden,
+.comic-reader.hidden {
+  display: none;
+}
+
+body.media-overlay-open {
+  overflow: hidden;
+}
+
+.player-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.player-header,
+.comic-reader-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  /* 上边距由 safe-area.css 的 .safe-top-chrome 统一给出（含 Android 应用内状态条）。 */
+  --chrome-top-gap: 8px;
+  padding:
+    var(--chrome-top-gap)
+    calc(12px + var(--safe-area-right))
+    8px
+    calc(12px + var(--safe-area-left));
+}
+
+.player-header {
+  background: #0d1117;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.player-head-titles {
+  min-width: 0;
+}
+
+.player-drama-title {
+  overflow: hidden;
+  color: #f2f5f9;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-episode-title {
+  overflow: hidden;
+  color: #96a1b0;
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.player-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8edf4;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.player-icon-button:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.player-icon-button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.player-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.player-select-label {
+  color: #8b95a3;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.player-select {
+  max-width: min(220px, 30vw);
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: #161b22;
+  color: #e8edf4;
+  font-size: 12px;
+}
+
+/* tokens.css 给所有 select/option 套了浅色底，深色播放器里的下拉项会
+   变成白底黑字，单独覆盖回来。 */
+.player-select option {
+  background: #161b22;
+  color: #e8edf4;
+}
+
+.comic-reader .player-select option {
+  background: var(--reader-surface-2, #22272f);
+  color: var(--reader-text-1, #e8eaee);
+}
+
+.player-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #96a1b0;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.player-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  background: #000;
+}
+
+.player-video {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: #000;
+  object-fit: contain;
+}
+
+.player-video.hidden {
+  display: none;
+}
+
+.player-hint {
+  position: absolute;
+  color: #7f8a99;
+  font-size: 13px;
+  text-align: center;
+  padding: 0 16px;
+}
+
+.player-loading {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #9aa5b4;
+  font-size: 13px;
+}
+
+.player-loading.hidden,
+.player-hint.hidden {
+  display: none;
+}
+
+.player-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: player-spin 0.8s linear infinite;
+}
+
+@keyframes player-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.player-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(520px, calc(100% - 32px));
+  padding: 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 96, 96, 0.45);
+  border-radius: 14px;
+  background: rgba(26, 11, 13, 0.94);
+}
+
+.player-error.hidden {
+  display: none;
+}
+
+.player-error-title {
+  color: #ff9a9a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.player-error-text {
+  color: #d3b8bb;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.player-error-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.player-footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding:
+    6px
+    calc(12px + var(--safe-area-right))
+    calc(6px + var(--safe-area-bottom))
+    calc(12px + var(--safe-area-left));
+  background: #0d1117;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.player-footer-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  min-width: 0;
+  color: #96a1b0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.player-source-label {
+  overflow: hidden;
+  max-width: 100%;
+  color: #6f7a89;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================================================================
+   漫画在线阅读器（跟随阅读主题的浅/深色）
+   ================================================================== */
+
+.comic-reader {
+  position: fixed;
+  /* Issue #362: longhands first for WebViews older than Chrome 87. */
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--reader-bg, #14161a);
+  color: var(--reader-text-1, #e8eaee);
+}
+
+.comic-reader-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.comic-reader-header {
+  background: var(--reader-surface-1, #1a1e24);
+  border-bottom: 1px solid var(--reader-border, #2a2f38);
+}
+
+.comic-reader .player-drama-title {
+  color: var(--reader-text-1, #e8eaee);
+}
+
+.comic-reader .player-episode-title,
+.comic-reader .player-footer-progress {
+  color: var(--reader-text-2, #96a1b0);
+}
+
+/* 底栏「放大」：比上一话/下一话小一号，挨着页码。 */
+.comic-reader .comic-zoom-button {
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+.comic-reader .player-icon-button {
+  border-color: var(--reader-border, #2a2f38);
+  background: var(--reader-surface-2, #22272f);
+  color: var(--reader-text-1, #e8eaee);
+}
+
+.comic-reader .player-icon-button:hover {
+  border-color: var(--reader-accent, #b63827);
+}
+
+.comic-reader .player-select {
+  border-color: var(--reader-border, #2a2f38);
+  background: var(--reader-surface-2, #22272f);
+  color: var(--reader-text-1, #e8eaee);
+}
+
+.comic-reader-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding:
+    8px
+    calc(8px + var(--safe-area-right))
+    24px
+    calc(8px + var(--safe-area-left));
+  background: var(--reader-bg, #14161a);
+}
+
+/* 番茄漫画多是条漫：一话的长图被切成若干张竖条，连续模式必须首尾相接。
+   页间不留间隙、不加圆角和底色，img 用 block 去掉行内基线空隙，否则长图
+   会被横缝截成一段一段（沉浸和非沉浸一样）。 */
+.comic-reader-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+}
+
+.comic-reader-pages img {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  vertical-align: top;
+  background: transparent;
+}
+
+.comic-reader-pages img.is-loading {
+  min-height: 320px;
+  width: 100%;
+  background:
+    linear-gradient(100deg, rgba(127, 143, 166, 0.08) 30%, rgba(127, 143, 166, 0.18) 50%, rgba(127, 143, 166, 0.08) 70%)
+    var(--reader-surface-2, rgba(127, 143, 166, 0.1));
+  background-size: 220% 100%;
+  animation: comic-page-loading 1.4s ease-in-out infinite;
+}
+
+@keyframes comic-page-loading {
+  from { background-position: 180% 0; }
+  to { background-position: -40% 0; }
+}
+
+/* 上游给了原始宽高时，连续模式的加密页骨架按真实比例占位，解密出图后
+   高度基本不变，滚动位置不会被后面的页顶来顶去。 */
+.comic-reader:not(.paged) .comic-reader-pages img.is-loading.has-ratio {
+  min-height: 0;
+  aspect-ratio: var(--comic-page-ratio);
+}
+
+.comic-reader.paged .comic-reader-pages img.is-loading {
+  min-height: 60vh;
+}
+
+.comic-reader-pages img.is-broken {
+  width: 100%;
+  min-height: 120px;
+  padding: 16px;
+  color: var(--reader-text-2, #96a1b0);
+  font-size: 12px;
+  background: var(--reader-surface-2, #22272f);
+}
+
+.comic-reader.paged .comic-reader-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding-bottom: 8px;
+}
+
+.comic-reader.paged .comic-reader-pages {
+  height: 100%;
+  justify-content: center;
+  gap: 0;
+}
+
+.comic-reader.paged .comic-reader-pages img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.comic-reader.paged .comic-reader-pages img:not(.is-current) {
+  display: none;
+}
+
+/* Issue #428 跨话连续长条：上一话结尾和预先接上的下一话，和当前话首尾相接；
+   两话之间只夹一条很窄的分话标题。单页模式只看当前话，长条整个收起。 */
+.comic-reader-strip:empty {
+  display: none;
+}
+
+.comic-reader.paged .comic-reader-strip,
+.comic-reader.paged .comic-strip-divider {
+  display: none;
+}
+
+.comic-strip-divider {
+  align-self: stretch;
+  padding: 10px 12px;
+  color: var(--reader-text-2, #96a1b0);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  background: var(--reader-bg, #14161a);
+}
+
+.comic-strip-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  align-self: stretch;
+  min-height: 72px;
+  padding: 16px 12px;
+  color: var(--reader-text-2, #96a1b0);
+  font-size: 12px;
+  text-align: center;
+}
+
+.comic-reader-hint {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  padding: 24px 12px;
+  color: var(--reader-text-2, #96a1b0);
+  font-size: 13px;
+  text-align: center;
+}
+
+.comic-reader-hint.hidden {
+  display: none;
+}
+
+.comic-page-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 92px;
+  border: 0;
+  border-radius: 12px;
+  transform: translateY(-50%);
+  background: color-mix(in srgb, var(--reader-text-1, #000) 16%, transparent);
+  color: var(--reader-text-1, #fff);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.comic-page-nav.prev {
+  left: calc(10px + var(--safe-area-left));
+}
+
+.comic-page-nav.next {
+  right: calc(10px + var(--safe-area-right));
+}
+
+.comic-page-nav.hidden {
+  display: none;
+}
+
+.comic-page-nav:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.comic-reader-footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding:
+    6px
+    calc(12px + var(--safe-area-right))
+    calc(6px + var(--safe-area-bottom))
+    calc(12px + var(--safe-area-left));
+  background: var(--reader-surface-1, #1a1e24);
+  border-top: 1px solid var(--reader-border, #2a2f38);
+}
+
+/* ==================================================================
+   短剧播放器：手动横竖屏 / 全屏
+   手机外壳点「横屏」由原生层锁定横屏，桌面和浏览器同一个按钮是「全屏」。
+   两种情况都进入同一套沉浸布局：视频铺满，返回、标题和控制按钮浮在顶部，
+   播放中静置 3 秒自动隐藏，点一下屏幕再出来；底部留给视频自带的进度条。
+   ================================================================== */
+
+.player-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.player-orientation-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.player-orientation-button.hidden,
+.player-orientation-button[hidden] {
+  display: none;
+}
+
+.player-orientation-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.player-orientation-button[aria-pressed="true"] .player-orientation-icon {
+  transform: rotate(90deg);
+}
+
+/* 横屏时应用内画的状态条也让开，系统栏由原生层隐藏。 */
+body.player-immersive {
+  --mobile-system-bar-height: 0px;
+}
+
+body.player-immersive .mobile-system-bar {
+  display: none !important;
+}
+
+.player-overlay.is-immersive .player-shell {
+  position: relative;
+}
+
+.player-overlay.is-immersive .player-stage {
+  position: absolute;
+  /* Issue #362: longhands first for WebViews older than Chrome 87. */
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  inset: 0;
+  /* 视频按 contain 缩放，留出刘海和 iOS 横条的安全区，自带控制条不被挡住。 */
+  padding: 0 var(--safe-area-right) var(--safe-area-bottom) var(--safe-area-left);
+}
+
+.player-overlay.is-immersive .player-header,
+.player-overlay.is-immersive .player-footer {
+  position: absolute;
+  top: 0;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.player-overlay.is-immersive .player-header {
+  right: 0;
+  left: 0;
+  z-index: 3;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 0;
+  /* 上边距仍由 .safe-top-chrome 给出；横屏时 body.player-immersive 把状态条高度归零，
+     所以这里只剩安全区，和右上角浮动的控制按钮对齐。 */
+  --chrome-top-gap: 10px;
+  padding:
+    var(--chrome-top-gap)
+    calc(240px + var(--safe-area-right))
+    32px
+    calc(12px + var(--safe-area-left));
+  border-bottom: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+}
+
+.player-overlay.is-immersive .player-head-actions,
+.player-overlay.is-immersive .player-footer-progress {
+  display: none;
+}
+
+.player-overlay.is-immersive .player-footer {
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding:
+    calc(10px + var(--safe-area-top))
+    calc(12px + var(--safe-area-right))
+    0
+    0;
+  border-top: 0;
+  background: none;
+}
+
+.player-overlay.is-immersive .player-icon-button {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(13, 17, 23, 0.55);
+}
+
+.player-overlay.is-immersive.controls-hidden .player-header,
+.player-overlay.is-immersive.controls-hidden .player-footer {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.player-overlay.is-immersive.controls-hidden {
+  cursor: none;
+}
+
+/* ==================================================================
+   播放器 / 阅读器：窄窗口
+   ================================================================== */
+
+@media (max-width: 720px) {
+  .player-header,
+  .comic-reader-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  .player-head-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .player-select {
+    max-width: 46vw;
+  }
+
+  .player-button-text {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .player-select-label,
+  .player-toggle span {
+    display: none;
+  }
+
+  .player-footer,
+  .comic-reader-footer {
+    gap: 6px;
+  }
+
+  .player-icon-button {
+    padding: 0 9px;
+  }
+}
+
+/* ==================================================================
+   漫画阅读器：沉浸模式
+   与小说阅读器一致：点画面中央切换沉浸与常规阅读；沉浸时顶栏、底栏收起；
+   手机上系统状态栏和导航栏也由原生接口隐藏，画面铺满全屏。
+   针对漫画的调整：工具栏改成浮在画面上的覆盖层，呼出/收起时画面尺寸不变，
+   连续模式不会因为重新排版而跳位置；页与页之间去掉间隙和圆角；菜单收起时
+   右下角留一个小页码。
+   ================================================================== */
+
+body.comic-reader-fullscreen .mobile-system-bar {
+  display: none !important;
+}
+
+/* 顶栏的上边距由 safe-area.css 的 .safe-top-chrome 统一给出（含 Android
+   应用内状态条），这里不单独写。沉浸时系统状态栏和页面内状态条都收起了，
+   呼出的顶栏不再给状态条留 28px：--chrome-top-inset 和
+   --mobile-system-bar-height 在阅读器范围内重新求值。 */
+.comic-reader.immersive-mode {
+  --mobile-system-bar-height: 0px;
+  --chrome-top-inset: var(--safe-area-top, 0px);
+}
+
+.comic-reader.immersive-mode .comic-reader-shell {
+  position: relative;
+}
+
+.comic-reader.immersive-mode .comic-reader-header,
+.comic-reader.immersive-mode .comic-reader-footer {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 4;
+  background: color-mix(in srgb, var(--reader-surface-1, #1a1e24) 94%, transparent);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    visibility 0s linear 0s;
+}
+
+.comic-reader.immersive-mode .comic-reader-header {
+  top: 0;
+}
+
+.comic-reader.immersive-mode .comic-reader-footer {
+  bottom: 0;
+}
+
+.comic-reader.reader-chrome-hidden .comic-reader-header,
+.comic-reader.reader-chrome-hidden .comic-reader-footer {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.comic-reader.reader-chrome-hidden .comic-reader-header {
+  transform: translateY(-100%);
+}
+
+.comic-reader.reader-chrome-hidden .comic-reader-footer {
+  transform: translateY(100%);
+}
+
+/* 画面铺满：只给 iOS 刘海 / 主屏指示条留安全区（Android 由原生层只给挖孔留位）。 */
+.comic-reader.immersive-mode .comic-reader-stage {
+  padding:
+    var(--safe-area-top)
+    var(--safe-area-right)
+    var(--safe-area-bottom)
+    var(--safe-area-left);
+}
+
+/* 菜单收起时翻页箭头一起隐藏，单页模式改为点左右两侧或横向滑动翻页。 */
+.comic-reader.reader-chrome-hidden .comic-page-nav {
+  display: none;
+}
+
+.comic-immersive-progress {
+  position: absolute;
+  right: calc(10px + var(--safe-area-right));
+  bottom: calc(8px + var(--safe-area-bottom));
+  z-index: 3;
+  display: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.comic-reader.reader-chrome-hidden .comic-immersive-progress:not(.hidden) {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comic-reader.immersive-mode .comic-reader-header,
+  .comic-reader.immersive-mode .comic-reader-footer,
+  .comic-reader.reader-chrome-hidden .comic-reader-header,
+  .comic-reader.reader-chrome-hidden .comic-reader-footer {
+    transition: none;
+  }
+}

@@ -1,0 +1,165 @@
+@import url("./styles/tokens.css");
+@import url("./styles/shell.css");
+@import url("./styles/components.css");
+@import url("./styles/media.css");
+@import url("./styles/media-extras.css");
+@import url("./styles/responsive.css");
+@import url("./styles/appearance.css");
+/* UI refresh: shared tokens/components, app frame, pages, then platform layers (last wins). */
+@import url("./styles/refresh/foundation.css");
+@import url("./styles/refresh/shell.css");
+@import url("./styles/refresh/discover.css");
+@import url("./styles/refresh/discover_home.css");
+@import url("./styles/refresh/detail.css");
+@import url("./styles/refresh/media.css");
+@import url("./styles/refresh/bookshelf.css");
+@import url("./styles/refresh/history.css");
+@import url("./styles/refresh/settings.css");
+@import url("./styles/refresh/reader.css");
+@import url("./styles/refresh/reader-extras.css");
+@import url("./styles/refresh/dialogs.css");
+@import url("./styles/refresh/comments.css");
+@import url("./styles/refresh/tablet.css");
+@import url("./styles/refresh/android.css");
+@import url("./styles/refresh/ios.css");
+@import url("./styles/refresh/windows.css");
+@import url("./styles/refresh/macos.css");
+@import url("./styles/refresh/linux.css");
+@import url("./styles/listen.css");
+/* 统一控件形状、选中态和按钮层级，去掉模板感（2026-11）；删掉这一行即可回到原来的样子 */
+@import url("./styles/refresh/calm.css");
+/* 长说明默认折叠、设置卡片和按钮行统一间距与对齐（2026-11）；删掉这一行即可回到原来的样子 */
+@import url("./styles/refresh/tidy.css");
+/* 必须最后引入：全屏页顶栏的安全区统一方案 */
+@import url("./styles/safe-area.css");
+/* reader stability fixes: must stay after other imports, before rules */
+@import url("./styles/reader-stable.css");
+@import url("./styles/reader-mobile.css");
+
+/* 书架按连载状态分类（参考 #410） */
+.bookshelf-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0 2px;
+}
+
+.bookshelf-status-chip.active {
+  border-color: var(--accent, currentColor);
+  font-weight: 600;
+}
+
+.bookshelf-status-hint {
+  margin: 0 0 8px;
+}
+
+/* 有声书下载（参考 #406） */
+.listen-download {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.listen-download[hidden] {
+  display: none;
+}
+
+.listen-download-title {
+  font-weight: 600;
+}
+
+.listen-download-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.listen-download-range input {
+  width: 5.5em;
+}
+
+.listen-download-status {
+  font-size: 0.85em;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+/* Issue #445：手机上进入小说、短剧、漫画的详情页后，底部导航栏收起，
+   不再盖住详情页底部的内容；返回列表后导航栏回来。阅读器本身盖在最上层，不受影响。 */
+@media (max-width: 720px), (max-width: 980px) and (max-height: 500px) {
+  body:has([data-view-panel].active .detail-active) .tabbar {
+    display: none;
+  }
+
+  body:has([data-view-panel].active .detail-active) .app-shell {
+    padding-bottom: var(--mobile-nav-inset-bottom, var(--safe-area-bottom, 0px));
+  }
+
+  body:has([data-view-panel].active .detail-active) .scroll-top-fab {
+    bottom: calc(16px + var(--mobile-nav-inset-bottom, var(--safe-area-bottom, 0px)));
+  }
+}
+
+body.mobile-shell:has([data-view-panel].active .detail-active) .tabbar {
+  display: none;
+}
+
+body.mobile-shell:has([data-view-panel].active .detail-active) .app-shell {
+  padding-bottom: var(--mobile-nav-inset-bottom, var(--safe-area-bottom, 0px));
+}
+
+/* Issue #509: keep the final comic detail rows above Android's system navigation. */
+@media (max-width: 980px) {
+  body.mobile-shell .media-detail-panel #comicDetailPanel {
+    padding-bottom: calc(16px + var(--mobile-nav-inset-bottom, var(--safe-area-bottom, 0px)) + var(--detail-nav-inset-extra, 0px));
+    scroll-padding-bottom: calc(16px + var(--mobile-nav-inset-bottom, var(--safe-area-bottom, 0px)) + var(--detail-nav-inset-extra, 0px));
+  }
+}
+
+/* On phone layouts the page, not #comicDetailPanel, is the scroller. Reserve
+   the system inset at the outer scroll boundary so the last rows can scroll
+   fully above the translucent Android navigation bar. */
+@media (max-width: 720px), (max-width: 980px) and (max-height: 500px) {
+  body.mobile-shell:has([data-view-panel].active .media-grid.detail-active) .app-shell {
+    padding-bottom: 0;
+  }
+
+  body.mobile-shell:has([data-view-panel].active .media-grid.detail-active) .view-stack {
+    padding-bottom: calc(var(--mobile-nav-inset-bottom, var(--safe-area-bottom, 0px)) + var(--detail-nav-inset-extra, 0px));
+  }
+
+  body.mobile-shell:has([data-view-panel].active .media-grid.detail-active) .media-detail-panel #comicDetailPanel {
+    padding-bottom: calc(16px + var(--detail-nav-inset-extra, 0px));
+    scroll-padding-bottom: calc(16px + var(--detail-nav-inset-extra, 0px));
+  }
+}
+
+/* Issue #517：上面几条把底部留白加在 .app-shell / .view-stack 上，但手机上真正在滚的
+   是 body（responsive.css：body.mobile-shell { overflow: auto }），网格行高会把那段
+   padding 截掉一截，所以「留白」调到最大时最后一行仍然压在导航栏底下。
+   改成直接加在滚动容器自己身上：它是滚动进位的最后一层，多出来的这段 padding 一定
+   会跟着内容一起滚，末行也就一定滚得到导航栏之上。 */
+@media (max-width: 720px), (max-width: 980px) and (max-height: 500px) {
+  body.mobile-shell:has([data-view-panel].active .detail-active) {
+    padding-bottom: calc(var(--mobile-nav-inset-bottom, var(--safe-area-bottom, 0px)) + var(--detail-nav-inset-extra, 0px));
+  }
+}
+
+/* Issue #447：目录面板顶部不再留密度内边距。原来“目录”标题吸顶在内边距下面，
+   滚动目录时章节名会从标题上方那一条缝里露出来。 */
+#readerToc.panel-shell {
+  padding-top: 0;
+}
+
+/* #490：设置里的滑块上下滑动时交给页面滚动，只有横向拖动才改数值（见 range_guard.js）。 */
+.view-settings input[type="range"],
+.rx-settings input[type="range"] {
+  touch-action: pan-y;
+}
+
+/* Chapter heading + hide the content's duplicated first title line (anchors kept). */
+.reader-paragraph.reader-dup-title {
+  display: none;
+}

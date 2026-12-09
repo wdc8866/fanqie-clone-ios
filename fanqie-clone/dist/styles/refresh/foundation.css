@@ -1,0 +1,353 @@
+/* ===========================================================================
+   UI refresh · foundation
+   ---------------------------------------------------------------------------
+   The single source of design tokens and component primitives for every
+   platform (Windows, macOS, Linux, Android, iOS, tablets). Page styles
+   (refresh/<page>.css) and platform layers (refresh/<platform>.css) only
+   consume these tokens; they never invent their own colors, sizes or radii.
+
+   Tokens are declared on body, not :root: the Windows Fluent palette, the
+   accent presets and the density presets override the M3 roles on body /
+   :root, and a custom property that references another one resolves on the
+   element that declares it. Declaring on body keeps every --ds-* token in sync
+   with whichever theme, accent and density are active.
+
+   Breakpoints (CSS variables cannot be used in media queries, so these are
+   the documented contract every layer must reuse verbatim):
+     compact   ≤ 720px            phones, narrow windows
+     medium    721px – 1099px     small desktop windows, tablets portrait
+     expanded  ≥ 1100px           desktop, tablets landscape
+     short     max-height: 500px  landscape phones (with max-width: 980px)
+   The discover / media master-detail switches to a single pane at ≤ 980px
+   (app.js isSingleDiscoverPane) and the layout layers follow that line.
+   ======================================================================== */
+
+body {
+  /* Spacing: a 4px grid, scaled by the user's density preset. */
+  --ds-space-0: 2px;
+  --ds-space-1: calc(4px * var(--density-gap, 1));
+  --ds-space-2: calc(8px * var(--density-gap, 1));
+  --ds-space-3: calc(12px * var(--density-gap, 1));
+  --ds-space-4: calc(16px * var(--density-gap, 1));
+  --ds-space-5: calc(20px * var(--density-gap, 1));
+  --ds-space-6: calc(24px * var(--density-gap, 1));
+  --ds-space-8: calc(32px * var(--density-gap, 1));
+  --ds-pad-panel: calc(16px * var(--density-pad, 1));
+  --ds-pad-card: calc(12px * var(--density-pad, 1));
+  --ds-gap-stack: calc(12px * var(--density-gap, 1));
+
+  /* Type scale: six steps, nothing in between. */
+  --ds-font-sans: var(--font-sans);
+  --ds-text-caption: 12px;
+  --ds-text-meta: 13px;
+  --ds-text-body: 14px;
+  --ds-text-title-sm: 15px;
+  --ds-text-title: 17px;
+  --ds-text-headline: 22px;
+  --ds-leading-tight: 1.3;
+  --ds-leading-body: 1.55;
+  --ds-weight-medium: 500;
+  --ds-weight-strong: 600;
+
+  /* Shape: follows the platform's M3 / Fluent shape scale and the density. */
+  --ds-radius-xs: var(--m3-shape-xs, 4px);
+  --ds-radius-sm: calc(var(--m3-shape-sm, 8px) * var(--density-radius, 1));
+  --ds-radius-md: calc(var(--m3-shape-md, 12px) * var(--density-radius, 1));
+  --ds-radius-lg: calc(var(--m3-shape-lg, 16px) * var(--density-radius, 1));
+  --ds-radius-xl: var(--m3-shape-xl, 28px);
+  --ds-radius-full: 999px;
+
+  /* Controls: one height for every button, field and segmented control in a
+     row. The user's "option size" preference (--app-option-*) still wins. */
+  --ds-control-sm: 32px;
+  --ds-control: var(--app-option-min-height, 40px);
+  --ds-control-touch: 44px;
+  --ds-icon: 18px;
+
+  /* Elevation. */
+  --ds-shadow-1: var(--m3-elevation-1);
+  --ds-shadow-2: var(--m3-elevation-2);
+  --ds-shadow-3: var(--m3-elevation-3);
+
+  /* Color roles (semantic aliases of the active M3 / Fluent palette). */
+  --ds-bg: var(--m3-surface);
+  --ds-surface-nav: var(--m3-surface);
+  --ds-surface-panel: var(--m3-surface-container-low);
+  --ds-surface-card: var(--m3-surface-container);
+  --ds-surface-card-hover: var(--m3-surface-container-high);
+  --ds-surface-raised: var(--m3-surface-container-high);
+  /* 下面几个带 color-mix() 的令牌先给不透明/rgba 兜底值，真正的值放在文件后面的
+     @supports 里：自定义属性不会在解析期丢弃 color-mix，旧引擎（Android WebView
+     < 111、macOS Safari < 16.2）会在使用处整条失效，边框、输入框底色、悬停态全没了。 */
+  --ds-surface-field: var(--m3-surface-container-highest);
+  --ds-border: var(--m3-outline-variant);
+  --ds-border-strong: var(--m3-outline);
+  --ds-text: var(--m3-on-surface);
+  --ds-text-muted: var(--m3-on-surface-variant);
+  --ds-text-subtle: var(--m3-on-surface-variant);
+  --ds-accent: var(--m3-primary);
+  --ds-on-accent: var(--m3-on-primary);
+  --ds-accent-soft: var(--m3-secondary-container);
+  --ds-on-accent-soft: var(--m3-on-secondary-container);
+  --ds-state-hover: rgba(128, 128, 128, 0.12);
+  --ds-state-press: rgba(128, 128, 128, 0.2);
+  --ds-focus-ring: 0 0 0 2px var(--m3-surface), 0 0 0 4px var(--m3-primary);
+
+  /* App frame. Platform layers may retune these, nothing else should. */
+  --ds-titlebar-h: 48px;
+  --ds-sidebar-w: 200px;
+  --ds-rail-w: 76px;
+  --ds-bottomnav-h: 64px;
+  --ds-frame-gap: calc(12px * var(--density-gap, 1));
+  --ds-list-pane-w: clamp(320px, 34%, 420px);
+  --ds-reading-measure: 44em;
+  --ds-dialog-w: 560px;
+
+  /* Motion. */
+  --ds-motion-fast: 120ms;
+  --ds-motion: 200ms;
+  --ds-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Issue #476：阅读器的几个浮层（[data-reader-theme]）在自己身上写了阅读配色的
+   --m3-*，但 --ds-* 已经在 body 上按应用主题算好了，子元素继承的是算好的值。
+   结果阅读配色和应用明暗相反时，底栏按钮等界面文字用的还是应用主题的颜色：
+   浅色应用 + 深色阅读是黑字黑底，深色应用 + 豆沙绿是白字绿底。这里在浮层上
+   重新声明颜色角色，让它们按浮层上的 --m3-* 再算一次。只放颜色角色：间距、
+   尺寸、圆角会被各平台层改写，在这里重声明会把平台值盖掉。 */
+[data-reader-theme] {
+  --ds-bg: var(--m3-surface);
+  --ds-surface-nav: var(--m3-surface);
+  --ds-surface-panel: var(--m3-surface-container-low);
+  --ds-surface-card: var(--m3-surface-container);
+  --ds-surface-card-hover: var(--m3-surface-container-high);
+  --ds-surface-raised: var(--m3-surface-container-high);
+  --ds-surface-field: var(--m3-surface-container-highest);
+  --ds-border: var(--m3-outline-variant);
+  --ds-border-strong: var(--m3-outline);
+  --ds-text: var(--m3-on-surface);
+  --ds-text-muted: var(--m3-on-surface-variant);
+  --ds-text-subtle: var(--m3-on-surface-variant);
+  --ds-accent: var(--m3-primary);
+  --ds-on-accent: var(--m3-on-primary);
+  --ds-accent-soft: var(--m3-secondary-container);
+  --ds-on-accent-soft: var(--m3-on-secondary-container);
+  --ds-state-hover: rgba(128, 128, 128, 0.12);
+  --ds-state-press: rgba(128, 128, 128, 0.2);
+}
+
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  body,
+  [data-reader-theme] {
+    --ds-surface-field: color-mix(in srgb, var(--m3-surface-container-highest) 55%, transparent);
+    --ds-border: color-mix(in srgb, var(--m3-outline-variant) 70%, transparent);
+    --ds-text-subtle: color-mix(in srgb, var(--m3-on-surface-variant) 78%, transparent);
+    --ds-state-hover: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
+    --ds-state-press: color-mix(in srgb, var(--m3-on-surface) 12%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    --ds-motion-fast: 0ms;
+    --ds-motion: 0ms;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--m3-primary) 32%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   Typography primitives
+   ------------------------------------------------------------------------ */
+.section-title {
+  font-size: var(--ds-text-title);
+  font-weight: var(--ds-weight-strong);
+  line-height: var(--ds-leading-tight);
+  letter-spacing: 0.01em;
+}
+
+.section-meta,
+.list-meta {
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-caption);
+  line-height: var(--ds-leading-body);
+}
+
+.section-head {
+  gap: var(--ds-space-3);
+}
+
+.field-label {
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-caption);
+  font-weight: var(--ds-weight-strong);
+  letter-spacing: 0.02em;
+}
+
+.settings-hint,
+.field-hint {
+  color: var(--ds-text-subtle);
+  font-size: var(--ds-text-caption);
+  line-height: var(--ds-leading-body);
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons — filled (accent), tonal (ghost), danger. Same height, weight and
+   motion everywhere; keyboard focus is always visible.
+   ------------------------------------------------------------------------ */
+.accent-button,
+.ghost-button,
+.danger-button,
+.history-action,
+.update-action-button {
+  gap: var(--ds-space-1);
+  font-weight: var(--ds-weight-medium);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    background var(--ds-motion-fast) var(--ds-ease),
+    color var(--ds-motion-fast) var(--ds-ease),
+    box-shadow var(--ds-motion-fast) var(--ds-ease),
+    transform var(--ds-motion-fast) var(--ds-ease);
+}
+
+.accent-button:active:not(:disabled),
+.ghost-button:active:not(:disabled),
+.danger-button:active:not(:disabled),
+.history-action:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.accent-button:disabled,
+.ghost-button:disabled,
+.danger-button:disabled,
+.history-action:disabled {
+  cursor: default;
+  /* 0.45 让浅色界面和浅色阅读配色下的禁用按钮（如“立即保存”）只剩 2:1 左右，
+     几乎看不出写了什么。0.7 仍明显是禁用态，羊皮纸这类正文色偏浅的配色也保持 ≥ 3:1。 */
+  opacity: 0.7;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+:is(button, select, input, textarea, [role="button"], a):focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+
+/* ---------------------------------------------------------------------------
+   Fields — a soft filled surface with an outline reads as "editable" on every
+   theme; the old 4px corner clashed with the full-round buttons beside it.
+   ------------------------------------------------------------------------ */
+.text-input,
+.text-area,
+select.text-input,
+.path-display {
+  border-color: var(--ds-border-strong);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-field);
+  font-size: var(--ds-text-body);
+  transition: border-color var(--ds-motion-fast) var(--ds-ease), box-shadow var(--ds-motion-fast) var(--ds-ease);
+}
+
+.text-input:hover:not(:focus),
+.text-area:hover:not(:focus),
+select.text-input:hover:not(:focus) {
+  border-color: var(--ds-text-muted);
+}
+
+.text-input:focus,
+.text-area:focus,
+select.text-input:focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 1px var(--ds-accent);
+}
+
+.text-input::placeholder,
+.text-area::placeholder {
+  /* 输入框底色本身带一层灰，再叠 78% 透明的 --ds-text-subtle 会掉到 4.5:1 以下。 */
+  color: var(--ds-text-muted);
+}
+
+.path-display {
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-meta);
+}
+
+/* Segmented control track matches the field height. */
+.format-toggle {
+  border-color: var(--ds-border-strong);
+}
+
+/* min-width: a short label ("TXT" in the batch dialog) left a 28px-wide
+   segment, under the 32px desktop hit minimum. The label keeps its size;
+   the segment pads out around it. */
+.format-toggle-button {
+  min-width: var(--ds-control-sm);
+  min-height: calc(var(--ds-control) - 2px);
+  font-size: var(--ds-text-meta);
+  transition: background var(--ds-motion-fast) var(--ds-ease), color var(--ds-motion-fast) var(--ds-ease);
+}
+
+/* ---------------------------------------------------------------------------
+   Chips and status pills — one compact 28px height, small radius.
+   ------------------------------------------------------------------------ */
+.status-pill,
+.meta-chip {
+  min-height: 28px;
+  padding: 0 var(--ds-space-3);
+  border-color: var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-text-caption);
+}
+
+/* ---------------------------------------------------------------------------
+   Empty / loading states — quiet, centered, never a heavy filled block.
+   ------------------------------------------------------------------------ */
+.empty-state,
+.book-detail-empty,
+.loading-state {
+  padding: var(--ds-space-6) var(--ds-space-4);
+  border: 1px dashed var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-meta);
+  line-height: var(--ds-leading-body);
+}
+
+/* ---------------------------------------------------------------------------
+   Scrollbars — thin and theme-aware on desktop engines.
+   ------------------------------------------------------------------------ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--m3-on-surface-variant) 38%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--m3-on-surface-variant) 38%, transparent) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--m3-on-surface-variant) 60%, transparent);
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}

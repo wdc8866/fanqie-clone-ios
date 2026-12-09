@@ -1,0 +1,2030 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>番茄小说下载器</title>
+  <script>
+    (() => {
+      // Issue #317: 'classic' (the pre-M3 tomato palette) is the first-run
+      // default, and it MUST be accepted here as well as in app.js — this
+      // pre-paint script used to whitelist only light/dark, so anyone who had
+      // already picked classic still got a flash of the M3 purple baseline.
+      // 'dark' is the absence of data-theme, so it must not be set as a value.
+      var DEFAULT_THEME = 'classic';
+      var theme;
+      try {
+        var savedTheme = localStorage.getItem('theme');
+        theme = ['light', 'classic', 'dark'].includes(savedTheme) ? savedTheme : DEFAULT_THEME;
+      } catch {
+        theme = DEFAULT_THEME;
+      }
+      if (theme === 'dark') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+      }
+      // The default/classic accent swap means "default" now carries its own
+      // explicit CSS block, so data-app-accent has to be present from the very
+      // first paint. Without this a fresh profile flashed the purple baseline
+      // until the settings arrived, and the mirrored choice only took effect
+      // from the second launch on.
+      var DEFAULT_ACCENT = 'default';
+      var accent;
+      try {
+        var savedAccent = localStorage.getItem('appAccent');
+        accent = ['default', 'field', 'lemon', 'ink', 'dusk', 'sakura'].includes(savedAccent)
+          ? savedAccent
+          : DEFAULT_ACCENT;
+      } catch {
+        accent = DEFAULT_ACCENT;
+      }
+      document.documentElement.setAttribute('data-app-accent', accent);
+      // Density follows the same first-paint contract. The owner made compact
+      // the first-run default in October 2026, so the absence of a stored
+      // choice must render compact here too; an explicit choice (mirrored to
+      // localStorage as appDensity) wins from the very first paint.
+      var DEFAULT_DENSITY = 'compact';
+      var density;
+      try {
+        var savedDensity = localStorage.getItem('appDensity');
+        density = ['comfortable', 'compact', 'roomy'].includes(savedDensity)
+          ? savedDensity
+          : DEFAULT_DENSITY;
+      } catch {
+        density = DEFAULT_DENSITY;
+      }
+      document.documentElement.setAttribute('data-app-density', density);
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="app-booting">
+  <div class="boot-overlay" id="bootOverlay" role="status" aria-live="polite">
+    <!-- Issue #349: 启动卡片不再放独立图标。开机时这张卡片只停留几百毫秒，
+         中间那个居中的图标会在切到正式界面（图标在顶栏）时「消失又出现」，
+         看起来就是启动瞬间闪了一下图标。只留标题与转圈，视觉上干净。 -->
+    <div class="boot-card panel-shell">
+      <div class="boot-copy">
+        <div class="boot-title">番茄小说下载器</div>
+        <div class="boot-message" id="bootMessage">正在建立本地连接并同步状态...</div>
+      </div>
+      <span class="loading-spinner" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="mobile-system-bar" id="mobileSystemBar" hidden="" aria-label="设备状态">
+    <time class="mobile-system-time" id="mobileSystemTime" aria-label="当前时间">--:--</time>
+    <div class="mobile-system-indicators">
+      <span class="mobile-network-status" id="mobileNetworkStatus" aria-label="网络状态">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 8.9a15.5 15.5 0 0 1 19.2 0l-1.4 1.8a13.2 13.2 0 0 0-16.4 0L2.4 8.9Zm3.2 4.1a10.3 10.3 0 0 1 12.8 0l-1.5 1.9a7.9 7.9 0 0 0-9.8 0l-1.5-1.9Zm3.4 4.1a5 5 0 0 1 6.4 0L12 20.9l-3-3.8Z"></path></svg>
+        <span id="mobileNetworkLabel">离线</span>
+      </span>
+      <span class="mobile-battery-status" id="mobileBatteryStatus" aria-label="电池状态">
+        <span class="battery-icon" aria-hidden="true"><span id="mobileBatteryLevel"></span></span>
+        <span id="mobileBatteryLabel">--%</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar panel-shell">
+      <div class="topbar-main">
+        <div class="brand-block">
+          <img class="brand-logo" src="./assets/icons/tomato_original.png" alt="番茄图标">
+          <div class="brand-copy">
+            <h1 class="brand-title">番茄小说下载器</h1>
+          </div>
+        </div>
+
+        <div class="topbar-status panel-inset" id="topbarUpdateCard" role="status" aria-live="polite">
+          <div>
+            <div class="status-label" id="topbarUpdateLabel">更新检查</div>
+            <div class="status-value" id="topbarUpdateValue">检查中...</div>
+            <div class="update-progress hidden" id="updateProgress">
+              <div class="update-progress-bar" id="updateProgressBar"></div>
+            </div>
+          </div>
+          <button class="update-action-button hidden" type="button" id="updateActionButton">更新选项</button>
+          <div class="window-controls" id="windowControls" aria-label="窗口控制">
+            <button class="window-control window-mini-control" type="button" id="windowMiniButton" title="小窗" aria-label="小窗" aria-pressed="false" hidden="">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3V5zm2 2v10h14V7H5zm7 4h6v5h-6v-5z"></path></svg>
+            </button>
+            <button class="window-control" type="button" id="windowMinimizeButton" title="最小化" aria-label="最小化">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14v2H5z"></path></svg>
+            </button>
+            <button class="window-control" type="button" id="windowMaximizeButton" title="最大化" aria-label="最大化">
+              <svg class="window-control-icon-maximize" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5V5zm2 2v10h10V7H7z"></path></svg>
+              <svg class="window-control-icon-restore" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><path d="M8 5h11v11h-2V7H8V5zM5 8h11v11H5V8zm2 2v7h7v-7H7z"></path></svg>
+            </button>
+            <button class="window-control window-control-close" type="button" id="windowCloseButton" title="关闭" aria-label="关闭">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabbar panel-shell" id="navList" aria-label="主导航">
+      <button class="nav-item media-hub-nav-item" data-nav-group="media" data-nav-action="media-hub" type="button" aria-haspopup="dialog" aria-controls="mediaHubDialog" aria-expanded="false" hidden="">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"></path></svg></span>
+        <span data-nav-label="">内容</span>
+      </button>
+      <button class="nav-item active" data-view="discover" type="button">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.4c-2.2-1.4-5.6-1.7-8-1.2v14.9c2.8-.6 5.6-.2 8 1.1 2.4-1.3 5.2-1.7 8-1.1V4.2c-2.4-.5-5.8-.2-8 1.2m-1 12.3c-1.7-.7-3.7-1-5-.7V6.1c1.9-.2 3.7.2 5 1v10.6zm2 0V7.1c1.3-.8 3.1-1.2 5-1v10.9c-1.3-.3-3.3 0-5 .7z"></path></svg></span>
+        <span>书城</span>
+      </button>
+      <button class="nav-item" data-view="drama" type="button">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1m1 2v10h14V7zm5.5 2.5 4 2.5-4 2.5z"></path></svg></span>
+        <span>短剧</span>
+      </button>
+      <button class="nav-item" data-view="comic" type="button">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m0 2v14h12V5zm2 2h3v3H8zm5 0h3v3h-3zM8 12h3v3H8zm5 0h3v3h-3z"></path></svg></span>
+        <span>漫画</span>
+      </button>
+      <button class="nav-item" data-view="bookshelf" type="button">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zm2 0h11V5H6a.97.97 0 0 0-1 1v12a1 1 0 0 0 1 1zm1-1v-2h9v2zm0-4v-2h9v2zm0-4V8h9v2z"></path></svg></span>
+        <span>书架</span>
+      </button>
+      <!-- Issue #501/#519：继续阅读/播放。放在「书架」下面（用户对 #501 的placement 要求），
+           有最近记录时才显示，没记录时直接不占位。 -->
+      <button class="nav-item" data-nav-action="resume-current" type="button" hidden="" aria-label="继续阅读">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14m2 1.6 8.4 5.26L10 17.26z"></path></svg></span>
+        <span data-nav-label="">继续阅读</span>
+      </button>
+      <!-- #521：设置里打开「分成两个入口」后，剧/漫画再多一个「继续播放」。 -->
+      <button class="nav-item" data-nav-action="resume-watch" type="button" hidden="" aria-label="继续播放">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1m1 2v10h14V7zm5.5 2.5 4 2.5-4 2.5z"></path></svg></span>
+        <span data-nav-label="">继续播放</span>
+      </button>
+      <button class="nav-item" data-view="history" type="button">
+        <!-- Issue #350: 刷新图标原来是实心圆盘，和相邻的搜索/书架/设置等线性图标
+         不是一个风格，所以看着不协调。换成同样线性的环形箭头。 -->
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"></path></svg></span>
+        <span>历史</span>
+      </button>
+      <button class="nav-item" data-view="settings" type="button">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.43 12.98c.04-.32.07-.65.07-.98s-.02-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.28 7.28 0 0 0-1.69-.98L14.5 2.42A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.5.42L9.12 5.07c-.61.24-1.18.57-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64l2.11 1.65c-.04.32-.06.65-.06.98s.02.66.06.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.14.24.43.34.61.22l2.49-1c.51.4 1.08.73 1.69.98l.38 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.38-2.65c.61-.25 1.18-.58 1.69-.98l2.49 1c.18.12.47.02.61-.22l2-3.46a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z"></path></svg></span>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <!-- 长按「内容」浮出的三选一：按住滑动、松手切换；点一下也会弹出（键盘同样可用）。 -->
+    <dialog class="media-hub-dialog" id="mediaHubDialog" aria-label="内容分类">
+      <div class="media-hub-options" role="group" aria-label="内容分类">
+        <button class="media-hub-option" type="button" data-media-nav-choice="discover">小说</button>
+        <button class="media-hub-option" type="button" data-media-nav-choice="drama">短剧</button>
+        <button class="media-hub-option" type="button" data-media-nav-choice="comic">漫画</button>
+      </div>
+    </dialog>
+
+    <section class="announcement-rail" id="announcementRail" hidden=""></section>
+
+    <section class="view-stack">
+      <!-- 搜索/详情 -->
+      <section class="view view-discover active" data-view-panel="discover">
+        <div class="content-grid discover-grid">
+          <article class="panel-shell panel-tight discover-search-panel">
+            <div class="section-head">
+              <div>
+                <div class="section-title">书城</div>
+              </div>
+            </div>
+
+            <form class="search-form compact-form" id="searchForm">
+              <div class="inline-form">
+                <input id="searchKeywordInput" class="text-input" type="search" placeholder="书名、作者、链接或编号" autocomplete="off" enterkeyhint="search" aria-label="关键词、链接或书籍编号">
+                <button class="accent-button" type="submit">搜索</button>
+              </div>
+              <div class="search-suggest hidden" id="searchSuggest" role="listbox" aria-label="搜索联想"></div>
+            </form>
+
+            <div class="button-row discover-tools" role="group" aria-label="发现">
+              <button class="ghost-button" type="button" id="discoverCategoryButton">分类发现</button>
+              <div class="search-mode-toggle" id="searchModeToggle" role="group" aria-label="搜索方式">
+                <button type="button" data-search-mode="book" aria-pressed="true">搜书</button>
+                <button type="button" data-search-mode="author" aria-pressed="false">搜作者</button>
+              </div>
+            </div>
+            <div class="list-meta" id="searchMeta">输入后开始检索</div>
+            <div class="discover-panel hidden" id="discoverCategoryPanel" aria-label="分类发现"></div>
+            <div class="search-filter-bar hidden" id="searchFilterBar" role="group" aria-label="评分筛选"></div>
+            <div class="result-grid result-list" id="searchResults"></div>
+            <div class="discover-home hidden" id="discoverHome" aria-label="发现"></div>
+          </article>
+
+          <article class="panel-shell panel-tight detail-panel-shell discover-detail-panel">
+            <div class="section-head">
+              <button class="mobile-back-button ghost-button" type="button" id="backToSearchButton" aria-label="返回搜索结果">
+                <span aria-hidden="true">←</span><span>返回结果</span>
+              </button>
+              <div>
+                <div class="section-title">详情</div>
+              </div>
+            </div>
+            <div id="bookDetailPanel" class="book-detail-empty">请选择一本书或直接载入。</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 短剧 -->
+      <section class="view view-drama" data-view-panel="drama">
+        <div class="content-grid discover-grid media-grid">
+          <article class="panel-shell panel-tight discover-search-panel media-search-panel">
+            <div class="section-head">
+              <div>
+                <div class="section-title">短剧</div>
+              </div>
+              <div class="media-head-actions">
+                <button class="ghost-button" type="button" id="dramaRankButton">排行榜</button>
+                <button class="ghost-button" type="button" id="dramaCategoryButton" aria-expanded="false">分类</button>
+                <button class="ghost-button" type="button" id="dramaPopularButton">热门推荐</button>
+              </div>
+            </div>
+
+            <form class="search-form compact-form" id="dramaSearchForm">
+              <div class="inline-form">
+                <input id="dramaSearchInput" class="text-input" type="search" placeholder="输入短剧名称或编号" autocomplete="off" enterkeyhint="search" aria-label="短剧关键词">
+                <button class="accent-button" type="submit">搜索</button>
+              </div>
+            </form>
+
+            <div class="list-meta" id="dramaSearchMeta">输入关键词后开始检索</div>
+            <div class="result-grid result-list" id="dramaResults"></div>
+          </article>
+
+          <article class="panel-shell panel-tight detail-panel-shell discover-detail-panel media-detail-panel">
+            <div class="section-head">
+              <button class="mobile-back-button ghost-button" type="button" id="dramaBackButton" aria-label="返回短剧结果">
+                <span aria-hidden="true">←</span><span>返回结果</span>
+              </button>
+              <div>
+                <div class="section-title">短剧详情</div>
+              </div>
+            </div>
+            <div id="dramaDetailPanel" class="book-detail-empty">请选择一部短剧。</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 漫画 -->
+      <section class="view view-comic" data-view-panel="comic">
+        <div class="content-grid discover-grid media-grid">
+          <article class="panel-shell panel-tight discover-search-panel media-search-panel">
+            <div class="section-head">
+              <div>
+                <div class="section-title">漫画</div>
+              </div>
+              <div class="media-head-actions">
+                <button class="ghost-button" type="button" id="comicCategoryButton" aria-expanded="false">分类</button>
+                <button class="ghost-button" type="button" id="comicPopularButton">热门推荐</button>
+              </div>
+            </div>
+
+            <form class="search-form compact-form" id="comicSearchForm">
+              <div class="inline-form">
+                <input id="comicSearchInput" class="text-input" type="search" placeholder="输入漫画名称或编号" autocomplete="off" enterkeyhint="search" aria-label="漫画关键词">
+                <button class="accent-button" type="submit">搜索</button>
+              </div>
+            </form>
+
+            <div class="list-meta" id="comicSearchMeta">输入关键词后开始检索</div>
+            <div class="result-grid result-list" id="comicResults"></div>
+          </article>
+
+          <article class="panel-shell panel-tight detail-panel-shell discover-detail-panel media-detail-panel">
+            <div class="section-head">
+              <button class="mobile-back-button ghost-button" type="button" id="comicBackButton" aria-label="返回漫画结果">
+                <span aria-hidden="true">←</span><span>返回结果</span>
+              </button>
+              <div>
+                <div class="section-title">漫画详情</div>
+              </div>
+            </div>
+            <div id="comicDetailPanel" class="book-detail-empty">请选择一部漫画。</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 书架 -->
+      <section class="view view-bookshelf" data-view-panel="bookshelf">
+        <article class="panel-shell panel-tight bookshelf-panel">
+          <div class="section-head">
+            <div>
+              <div class="section-title">书架</div>
+            </div>
+            <div class="button-row bookshelf-webdav-quick" id="bookshelfWebdavQuick" hidden="">
+              <button class="ghost-button" type="button" id="bookshelfWebdavBackupButton">云端备份</button>
+              <button class="ghost-button" type="button" id="bookshelfWebdavRestoreButton" hidden="">云端恢复</button>
+            </div>
+            <button class="ghost-button" type="button" id="importLocalTxtButton">导入 TXT / EPUB</button>
+            <input id="localTxtFileInput" type="file" accept=".txt,.epub,text/plain,application/epub+zip" multiple="" aria-label="选择本地 TXT 或 EPUB 小说（可多选）" hidden="">
+          </div>
+          <details class="settings-hint bookshelf-import-hint" id="bookshelfImportHint">
+            <summary><span>支持 TXT 和无 DRM 的 EPUB，只保存在本机。</span><span class="bookshelf-import-more">了解更多</span></summary>
+            <p>TXT 可自动识别 UTF-8、GB18030 / GBK 和 UTF-16 编码；开启“设置 → 增强 TXT 导入”后还能识别 Big5，单本最多 256 MiB，关闭时最多 32 MiB。EPUB 插图可离线阅读。</p>
+            <p>一次可以选多个文件，按顺序逐本导入，某一本失败不影响其他，导完会列出每个文件的结果。手机上一般长按一个文件进入多选，部分文件选择器的菜单里还有“全选”，可以一次导入整个文件夹里的小说。</p>
+          </details>
+          <details class="bookshelf-controls-disclosure" id="bookshelfControlsDisclosure">
+            <summary class="bookshelf-controls-summary" aria-label="书架筛选与操作">
+              <span class="bookshelf-controls-label">筛选与操作</span>
+              <span class="bookshelf-controls-state" id="bookshelfControlsSummary">本地 · 全部</span>
+              <span class="bookshelf-controls-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="bookshelf-toolbar" id="bookshelfControlsPanel">
+              <div class="format-toggle" id="bookshelfSourceTabs" role="tablist" aria-label="书架来源">
+                <button class="format-toggle-button" type="button" id="officialBookshelfTab" data-bookshelf-source="official" role="tab">官方书架</button>
+                <button class="format-toggle-button active" type="button" id="localBookshelfTab" data-bookshelf-source="local" role="tab">本地书架</button>
+              </div>
+              <div class="format-toggle official-bookshelf-filters hidden" id="officialBookshelfFilters" role="tablist" aria-label="官方书架分类">
+                <button class="format-toggle-button active" type="button" data-official-filter="all" role="tab">全部</button>
+                <button class="format-toggle-button" type="button" data-official-filter="novel" role="tab">小说</button>
+                <button class="format-toggle-button" type="button" data-official-filter="audiobook" role="tab">听书</button>
+                <button class="format-toggle-button" type="button" data-official-filter="comic" role="tab">漫画</button>
+                <button class="format-toggle-button" type="button" data-official-filter="drama" role="tab">短剧</button>
+                <button class="format-toggle-button" type="button" data-official-filter="manju" role="tab">漫剧</button>
+                <button class="format-toggle-button" type="button" data-official-filter="group" role="tab">分组</button>
+                <button class="format-toggle-button" type="button" data-official-filter="publish" role="tab">出版</button>
+              </div>
+              <div class="format-toggle local-bookshelf-filters hidden" id="localBookshelfFilters" role="tablist" aria-label="本地书架分类">
+                <button class="format-toggle-button active" type="button" data-local-filter="all" role="tab">全部</button>
+                <button class="format-toggle-button" type="button" data-local-filter="group" role="tab">分组</button>
+              </div>
+              <div class="format-toggle local-bookshelf-filters hidden" id="localBookshelfKindFilters" role="tablist" aria-label="本地书架内容类型">
+                <button class="format-toggle-button active" type="button" data-local-kind-filter="all" role="tab">全部类型</button>
+                <button class="format-toggle-button" type="button" data-local-kind-filter="novel" role="tab">小说</button>
+                <button class="format-toggle-button" type="button" data-local-kind-filter="drama" role="tab">短剧</button>
+                <button class="format-toggle-button" type="button" data-local-kind-filter="comic" role="tab">漫画</button>
+              </div>
+              <!-- 筛选之后的一组动作：桌面端靠右，行尾不再留一块空白；手机上整组占满一行。 -->
+              <div class="bookshelf-toolbar-actions">
+                <button class="ghost-button bookshelf-refresh-button" type="button" id="officialBookshelfRefreshButton">刷新官方书架</button>
+                <button class="ghost-button" type="button" id="bookshelfBatchToggleButton" aria-pressed="false">批量操作</button>
+                <button class="ghost-button" type="button" id="bookshelfCompactButton" aria-pressed="false" title="紧凑显示书架卡片">紧凑书架</button>
+              </div>
+            </div>
+          </details>
+          <div class="bookshelf-batch-bar panel-shell hidden" id="bookshelfBatchBar" role="group" aria-label="书架批量操作">
+            <span class="bookshelf-batch-count" id="bookshelfBatchCount" aria-live="polite">已选 0 本</span>
+            <div class="bookshelf-batch-actions">
+              <button class="ghost-button" type="button" data-batch-action="select-all">全选</button>
+              <button class="ghost-button" type="button" data-batch-action="clear">取消选择</button>
+              <button class="ghost-button" type="button" data-batch-action="add-local">加入本地书架</button>
+              <button class="ghost-button" type="button" data-batch-action="cache-offline">缓存离线</button>
+              <button class="ghost-button" type="button" data-batch-action="export-ids">导出 bookid</button>
+              <button class="ghost-button" type="button" data-batch-action="import-ids">导入 bookid</button>
+              <button class="ghost-button" type="button" data-batch-action="cleanup">清理本书</button>
+              <button class="ghost-button" type="button" data-batch-action="move-local">设置分组</button>
+              <button class="ghost-button" type="button" data-batch-action="move-official">移动分组</button>
+              <button class="danger-button" type="button" data-batch-action="remove-local">移出本地书架</button>
+              <button class="danger-button" type="button" data-batch-action="remove-official">移出官方书架</button>
+            </div>
+          </div>
+          <div id="officialBookshelfMeta" class="settings-hint"></div>
+          <div id="bookshelfList" class="bookshelf-grid"></div>
+        </article>
+      </section>
+
+      <!-- 历史 -->
+      <section class="view view-history" data-view-panel="history">
+        <article class="panel-shell panel-tight history-panel">
+          <div class="section-head">
+            <div>
+              <div class="section-title">历史</div>
+            </div>
+            <!-- Issue #430：下载历史 / 阅读历史两个分页，默认还是下载历史。 -->
+            <div class="format-toggle history-mode-switch" id="historyModeSwitch" role="tablist" aria-label="历史类型">
+              <button class="format-toggle-button active" type="button" role="tab" data-history-mode="downloads" aria-selected="true">下载历史</button>
+              <button class="format-toggle-button" type="button" role="tab" data-history-mode="reading" aria-selected="false">阅读历史</button>
+            </div>
+            <div class="button-row history-actions-row">
+              <button class="ghost-button" type="button" id="historyRefreshButton">刷新</button>
+              <button class="ghost-button" type="button" id="historyCheckUpdatesButton">检查书籍更新</button>
+              <!-- Issue #373：重下 / 选择 / 删除各自收成子选项菜单，按钮本体保留原
+                   id 与全部事件绑定，仅在初始化时被搬进弹出的菜单里。 -->
+              <div class="menu-anchor">
+                <button class="accent-button" type="button" id="historyRedownloadMenuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="historyRedownloadMenu">重下 <span class="menu-caret" aria-hidden="true">▾</span></button>
+                <div class="menu-popup hidden" id="historyRedownloadMenu" role="menu" aria-label="重新下载" hidden=""></div>
+              </div>
+              <div class="menu-anchor">
+                <button class="ghost-button" type="button" id="historySelectionMenuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="historySelectionMenu">选择 <span class="menu-caret" aria-hidden="true">▾</span></button>
+                <div class="menu-popup hidden" id="historySelectionMenu" role="menu" aria-label="选择记录" hidden=""></div>
+              </div>
+              <div class="menu-anchor">
+                <button class="danger-button" type="button" id="historyDeleteMenuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="historyDeleteMenu">删除 <span class="menu-caret" aria-hidden="true">▾</span></button>
+                <div class="menu-popup hidden" id="historyDeleteMenu" role="menu" aria-label="删除记录或文件" hidden=""></div>
+              </div>
+              <!-- UI refresh：检查书籍更新 / 清空记录属于次要操作，初始化时搬进“更多”菜单，
+                   按钮本体保留原 id 与全部事件绑定。 -->
+              <div class="menu-anchor">
+                <button class="ghost-button" type="button" id="historyMoreMenuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="historyMoreMenu">更多 <span class="menu-caret" aria-hidden="true">▾</span></button>
+                <div class="menu-popup hidden" id="historyMoreMenu" role="menu" aria-label="更多操作" hidden=""></div>
+              </div>
+              <button class="ghost-button" type="button" id="historyClearButton">清空记录</button>
+              <button class="ghost-button hidden" type="button" id="historyRedownloadUpdatedButton" disabled="">重下全部更新</button>
+              <button class="ghost-button hidden" type="button" id="historySelectAllButton">全选</button>
+              <button class="ghost-button hidden" type="button" id="historyInvertSelectionButton">反选</button>
+              <button class="ghost-button hidden" type="button" id="historySelectUpdatableButton" disabled="">选中可更新</button>
+              <button class="ghost-button hidden" type="button" id="historyRedownloadSelectedButton" disabled="">重下选中</button>
+              <button class="ghost-button hidden" type="button" id="historyRemoveSelectedButton" disabled="">删除选中记录</button>
+              <button class="danger-button hidden" type="button" id="historyDeleteSelectedButton" disabled="">删除选中文档</button>
+            </div>
+          </div>
+
+          <div class="history-toolbar history-downloads-only">
+            <input id="historyFilterInput" class="text-input" type="text" placeholder="筛选书名、作者或路径">
+          </div>
+
+          <div id="historySummary" class="summary-row history-downloads-only"></div>
+          <details class="history-help history-downloads-only">
+            <summary class="history-help-summary">使用说明</summary>
+            <div class="settings-hint">下载记录和进度只在这里。删除记录只清理列表，不会删除本地文件。</div>
+            <div class="settings-hint">未完成的任务重启后点“继续”即可；已下完的书不会重复下载。重下时正文完整后才替换原文件。</div>
+            <div class="settings-hint">当前版本一次只允许下载一本书，以降低触发番茄风控的风险；单本多章或全章仍可一起下载。如需多本批量下载，请查看 GitHub Releases 中支持该功能且适配设备的旧版本。</div>
+          </details>
+          <div id="historyTableWrap" class="table-wrap history-downloads-only"></div>
+
+          <!-- Issue #430：本地阅读历史。不用登录，读过的书（包括搜索打开、没下载的）都在这里，
+               点一下从上次读到的地方接着读。删除只清理列表，阅读进度保留。 -->
+          <div id="readingHistoryPane" class="reading-history-pane">
+            <div class="history-toolbar reading-history-toolbar">
+              <input id="readingHistoryFilterInput" class="text-input" type="text" placeholder="筛选书名或作者">
+              <button class="ghost-button" type="button" id="readingHistoryClearButton">清空阅读历史</button>
+            </div>
+            <div class="settings-hint reading-history-hint">读过的书会记在这里，只存在本机，不用登录。点一下从上次读到的地方接着读；删除只清理列表，阅读进度保留。可以在“设置 → 系统”里关闭记录。</div>
+            <div id="readingHistoryList" class="reading-history-list" role="list"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 设置 -->
+      <section class="view view-settings" data-view-panel="settings">
+        <article class="panel-shell panel-tight settings-panel">
+          <div class="section-head">
+            <div>
+              <div class="section-title">设置</div>
+            </div>
+            <div class="settings-save-actions">
+              <span class="settings-hint" id="settingsSaveStatus" role="status" aria-live="polite">修改后自动保存</span>
+              <button class="ghost-button" type="button" id="settingsSaveButton" disabled="" hidden="">立即保存</button>
+              <button class="ghost-button" type="button" id="settingsResetDefaultsButton" title="把当前分类的设置恢复为默认值">恢复默认</button>
+            </div>
+          </div>
+
+          <!-- 设置搜索：按名称和关键词找设置，点结果跳到那一项并高亮。 -->
+          <div class="settings-search" role="search">
+            <input id="settingsSearchInput" class="text-input settings-search-input" type="text" enterkeyhint="search" placeholder="搜索设置，例如 存储、清理、段评" aria-label="搜索设置" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="settingsSearchResults" aria-autocomplete="list">
+            <button id="settingsSearchClear" class="ghost-button settings-search-clear" type="button" aria-label="清除搜索" hidden="">×</button>
+            <ul id="settingsSearchResults" class="settings-search-results" role="listbox" aria-label="设置搜索结果" hidden=""></ul>
+          </div>
+
+          <div class="settings-tabs" id="settingsCategoryTabs" role="tablist" aria-label="设置分类">
+            <button class="settings-tab active" type="button" data-category="download" role="tab" aria-selected="true">下载</button>
+            <button class="settings-tab" type="button" data-category="reading" role="tab" aria-selected="false">阅读</button>
+            <button class="settings-tab" type="button" data-category="appearance" role="tab" aria-selected="false">外观</button>
+            <button class="settings-tab" type="button" data-category="system" role="tab" aria-selected="false">系统</button>
+          </div>
+
+          <div class="settings-grid">
+            <section class="settings-card account-settings-card" id="accountSettingsCard" data-settings-category="download">
+              <div id="accountSettingsContent"></div>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="download" data-settings-section="save">
+              <details class="settings-fold" open="">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="settings-card-title">保存与格式</span>
+                    <span class="settings-fold-desc">保存目录、导出格式、文件名</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <span class="field-label">默认保存目录</span>
+                    <div class="path-picker">
+                      <button class="ghost-button" type="button" id="settingsPickDirButton">选择目录</button>
+                      <div class="path-display" id="settingsSaveDirDisplay">未设置保存目录</div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">默认导出格式</span>
+                    <div class="format-toggle" role="group" aria-label="默认导出格式">
+                      <button class="format-toggle-button active" type="button" id="settingsFormatTxt" aria-pressed="true">TXT</button>
+                      <button class="format-toggle-button" type="button" id="settingsFormatEpub" aria-pressed="false">EPUB</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsFilenameTemplate">导出文件名格式</label>
+                    <input id="settingsFilenameTemplate" class="text-input" type="text" maxlength="120" placeholder="{title} - {author}" autocomplete="off" spellcheck="false">
+                    <!-- 审查：占位符做成可点的小按钮，点一下插入到光标处；说明只留一句。 -->
+                    <div class="filename-token-row" id="settingsFilenameTokens" role="group" aria-label="插入文件名字段">
+                      <button class="filename-token" type="button" data-filename-token="{title}">书名</button>
+                      <button class="filename-token" type="button" data-filename-token="{original_title}">原名</button>
+                      <button class="filename-token" type="button" data-filename-token="{author}">作者</button>
+                      <button class="filename-token" type="button" data-filename-token="{book_id}">书籍 ID</button>
+                      <button class="filename-token" type="button" data-filename-token="{status}">连载状态</button>
+                      <button class="filename-token" type="button" data-filename-token="{chapter_count}">章节数</button>
+                      <button class="filename-token" type="button" data-filename-token="{word_count}">字数</button>
+                      <button class="filename-token" type="button" data-filename-token="{last_update}">更新日期</button>
+                    </div>
+                    <div class="settings-hint">点上面的字段插入，扩展名会自动加上；留空用默认格式。</div>
+                    <div id="settingsFilenamePreview" class="settings-hint" aria-live="polite"></div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">章节更新时间</span>
+                    <label class="switch-row">
+                      <input id="settingsIncludeChapterUpdateTime" type="checkbox">
+                      <span>导出 TXT 时写入章节更新时间</span>
+                    </label>
+                    <div class="settings-hint">在 TXT 每章标题下加一行章节更新时间。</div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="download" data-settings-section="comments">
+              <details class="settings-fold">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="settings-card-title">段评导出</span>
+                    <span class="settings-fold-desc">随 TXT / EPUB 附带热门段评</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <label class="switch-row">
+                      <input id="settingsIncludeParagraphComments" type="checkbox" aria-describedby="settingsParagraphCommentsHint">
+                      <span>导出 TXT / EPUB 时附带热门段评</span>
+                    </label>
+                    <div id="settingsParagraphCommentsHint" class="settings-hint">默认关闭，无需登录。每章按正文顺序最多收录 30 个有评段落，每段热门前若干条（默认 5 条，可在下方调整），非全量；不含回复和头像。联网读取会增加耗时，失败保留正文并在章末注明，无法定位的段评仅列于章末。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsParagraphCommentMinLikes">段评最低点赞数</label>
+                    <input id="settingsParagraphCommentMinLikes" class="text-input" type="number" min="0" max="9007199254740991" step="1" value="0" inputmode="numeric" aria-describedby="settingsParagraphCommentMinLikesHint">
+                    <div id="settingsParagraphCommentMinLikesHint" class="settings-hint">0 表示不过滤。例如填写 100，只收录热门段评中点赞数不少于 100 的评论。仅在开启段评导出后生效。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsParagraphCommentsPerParagraph">每段最多导出段评条数</label>
+                    <input id="settingsParagraphCommentsPerParagraph" class="text-input" type="number" min="1" max="20" step="1" value="5" inputmode="numeric" aria-describedby="settingsParagraphCommentsPerParagraphHint">
+                    <div id="settingsParagraphCommentsPerParagraphHint" class="settings-hint">默认 5 条，可填 1–20，按热度从高到低收录。EPUB 中段评以脚注形式附在对应段落后，阅读器支持时点击段末角标即可弹出查看。仅在开启段评导出后生效。</div>
+                  </div>
+                  <!-- Issue #431：段评标记、分隔线、标题和书评页，全部可选，默认和以前一样。 -->
+                  <div id="settingsCommentStyle" class="comment-style-settings">
+                    <div class="field" id="commentStyleMarkerField">
+                      <label class="field-label" for="commentStyleMarker">段评标记样式</label>
+                      <select id="commentStyleMarker" data-comment-style="marker">
+                        <option value="number">蓝色数字角标（默认）</option>
+                        <option value="bubble">气泡图标 + 这一段的段评数</option>
+                      </select>
+                      <div class="settings-hint">仅 EPUB。气泡里的数字是这一段在番茄上的实际段评数，点击后和数字角标一样弹出脚注。</div>
+                    </div>
+                    <div class="comment-style-bubble" id="commentStyleBubbleOptions" hidden="">
+                      <div class="comment-style-preview" aria-hidden="true">
+                        <span class="comment-style-preview-text">这是一段正文。</span><span id="commentStylePreview" class="comment-style-preview-marker"></span>
+                      </div>
+                      <div class="field-grid">
+                        <div class="field">
+                          <label class="field-label" for="commentStyleIcon">图标</label>
+                          <select id="commentStyleIcon" data-comment-style="marker_icon">
+                            <option value="bubble">描边气泡（番茄风格）</option>
+                            <option value="bubble_filled">实心气泡</option>
+                            <option value="circle">圆形</option>
+                            <option value="square">方形</option>
+                            <option value="text">自定义文字或表情</option>
+                            <option value="image">自定义图片</option>
+                          </select>
+                        </div>
+                        <div class="field" id="commentStyleIconTextField" hidden="">
+                          <label class="field-label" for="commentStyleIconText">图标文字</label>
+                          <input id="commentStyleIconText" class="text-input" type="text" maxlength="4" data-comment-style="marker_icon_text">
+                        </div>
+                        <div class="field" id="commentStyleIconImageField" hidden="">
+                          <span class="field-label">图标图片</span>
+                          <div class="inline-actions">
+                            <button id="commentStyleIconImageButton" class="ghost-button" type="button">选择图片</button>
+                            <span id="commentStyleIconImageStatus" class="settings-hint">未选择</span>
+                          </div>
+                          <div class="settings-hint">仅在图标选择“自定义图片”时使用；支持 PNG、JPEG、WebP，最大 128 KB、边长不超过 512 像素。</div>
+                          <input id="commentStyleIconImageInput" type="file" accept="image/png,image/jpeg,image/webp" aria-label="选择段评图标图片" hidden="">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="commentStyleSize">图标大小</label>
+                          <select id="commentStyleSize" data-comment-style="marker_size">
+                            <option value="small">小</option>
+                            <option value="medium">中</option>
+                            <option value="large">大</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="commentStyleIconColor">图标颜色</label>
+                          <input id="commentStyleIconColor" type="color" data-comment-style="marker_icon_color">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="commentStyleCountColor">数字颜色</label>
+                          <input id="commentStyleCountColor" type="color" data-comment-style="marker_count_color">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="commentStyleCountMode">数字含义</label>
+                          <select id="commentStyleCountMode" data-comment-style="marker_count_mode">
+                            <option value="reported">番茄统计的段评总数（默认）</option>
+                            <option value="exported">本次实际导出的段评数</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="commentStylePosition">数字位置</label>
+                          <select id="commentStylePosition" data-comment-style="marker_count_position">
+                            <option value="inside">图标里面</option>
+                            <option value="right">图标右边</option>
+                            <option value="left">图标左边</option>
+                            <option value="top_right">右上角</option>
+                            <option value="bottom_right">右下角</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="commentStyleOffsetX">数字左右微调</label>
+                          <input id="commentStyleOffsetX" class="text-input" type="number" min="-20" max="20" step="1" inputmode="numeric" data-comment-style="marker_offset_x">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="commentStyleOffsetY">数字上下微调</label>
+                          <input id="commentStyleOffsetY" class="text-input" type="number" min="-20" max="20" step="1" inputmode="numeric" data-comment-style="marker_offset_y">
+                        </div>
+                      </div>
+                      <div class="settings-hint">微调范围 -20 到 20，正数向右 / 向下。自定义文字图标的数字只能放在图标外面。图片支持 PNG、JPEG、WebP，最大 128KB、边长 512 像素。</div>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="commentStyleSeparator">每条段评之间的分隔线</label>
+                      <select id="commentStyleSeparator" data-comment-style="separator">
+                        <option value="none">不加（默认）</option>
+                        <option value="line">细线</option>
+                        <option value="text">文字或符号</option>
+                        <option value="image">图片</option>
+                      </select>
+                    </div>
+                    <div class="field" id="commentStyleSeparatorTextField" hidden="">
+                      <label class="field-label" for="commentStyleSeparatorText">分隔文字</label>
+                      <input id="commentStyleSeparatorText" class="text-input" type="text" maxlength="40" placeholder="—" data-comment-style="separator_text">
+                    </div>
+                    <div class="field" id="commentStyleSeparatorImageField" hidden="">
+                      <span class="field-label">分隔图片</span>
+                      <div class="inline-actions">
+                        <button id="commentStyleSeparatorImageButton" class="ghost-button" type="button">选择图片</button>
+                        <span id="commentStyleSeparatorImageStatus" class="settings-hint">未选择</span>
+                      </div>
+                      <input id="commentStyleSeparatorImageInput" type="file" accept="image/png,image/jpeg,image/webp" aria-label="选择分隔线图片" hidden="">
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="commentStyleHeading">段评标题</label>
+                      <select id="commentStyleHeading" data-comment-style="heading">
+                        <option value="classic">段评3（原始段索引：7）（默认）</option>
+                        <option value="clean">段评 3</option>
+                        <option value="hidden">不显示</option>
+                      </select>
+                      <div class="settings-hint">分隔线和标题对 TXT 和 EPUB 都生效；TXT 里“不显示”仍保留“〔段评N〕”，方便对应正文。</div>
+                    </div>
+                    <div class="field">
+                      <label class="switch-row">
+                        <input id="commentStyleExportReport" type="checkbox" data-comment-style="export_report">
+                        <span>每章写入“段评导出说明”</span>
+                      </label>
+                      <div class="settings-hint">关掉后不再写收录范围这些说明；段评没取全或失败时，仍会写出问题，方便发现漏了评论。</div>
+                    </div>
+                    <div class="field">
+                      <label class="switch-row">
+                        <input id="commentStyleShowExportedCount" type="checkbox" data-comment-style="show_exported_count">
+                        <span>单独显示实际导出的段评数量</span>
+                      </label>
+                      <div class="settings-hint">关闭详细说明后，仍可显示筛选后实际收录的段落数和段评条数。</div>
+                    </div>
+                    <div class="field">
+                      <label class="switch-row">
+                        <input id="commentStyleBookReviews" type="checkbox" data-comment-style="book_reviews">
+                        <span>EPUB 附带书评页</span>
+                      </label>
+                      <div class="settings-hint">不用开启段评导出也能单独使用。书籍信息页末尾加一行“查看更多书评”，点进去是按热度排序的书评，格式和段评一样。</div>
+                    </div>
+                    <div class="comment-style-reviews" id="commentStyleReviewOptions" hidden="">
+                      <div class="field">
+                        <label class="field-label" for="commentStyleReviewCount">书评总条数</label>
+                        <input id="commentStyleReviewCount" class="text-input" type="number" min="1" max="100" step="1" inputmode="numeric" data-comment-style="book_review_count">
+                      </div>
+                      <div class="field">
+                        <span class="field-label">关键词筛选</span>
+                        <div id="commentStyleFilters" class="comment-style-filters"></div>
+                        <button id="commentStyleAddFilter" class="ghost-button" type="button">添加筛选条件</button>
+                        <div class="settings-hint">例如总数 20、加一条“避雷 3 条”：先收录含“避雷”最热的 3 条，再用最热的书评补满 20 条。按顺序生效，可以加很多条；没有符合的就跳过那一条，书评页上会写明。最多在前 200 条最热书评里找。</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="download" data-settings-section="epub">
+              <details class="settings-fold">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="settings-card-title">EPUB 排版</span>
+                    <span class="settings-fold-desc">卷目录、插图、行距、段间距、封面</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <span class="field-label">EPUB 卷目录</span>
+                    <label class="switch-row">
+                      <input id="settingsIncludeEpubVolumes" type="checkbox">
+                      <span>导出 EPUB 时保留卷目录分组</span>
+                    </label>
+                    <div class="settings-hint">关闭后 EPUB 目录不按卷分组，章节直接列出。</div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">EPUB 插图</span>
+                    <label class="switch-row">
+                      <input id="settingsIncludeEpubImages" type="checkbox">
+                      <span>导出 EPUB 时下载并内嵌插图</span>
+                    </label>
+                    <div class="settings-hint">关闭后 EPUB 不嵌插图，文件小得多，适合墨水屏。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsEpubImageMode">EPUB 图片兼容模式</label>
+                    <select id="settingsEpubImageMode">
+                      <option value="">关闭（保留原图）</option>
+                      <option value="jpeg">全部转成 JPEG</option>
+                      <option value="jpeg_1600">转成 JPEG，最长边不超过 1600 像素</option>
+                    </select>
+                    <div class="settings-hint">Kindle 等老阅读器显示不了 WebP 插图时打开。只影响 EPUB，转不了的图保留原样。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsEpubSplit">EPUB 分册导出</label>
+                    <select id="settingsEpubSplit">
+                      <option value="">不分册</option>
+                      <option value="chapters:500">每册最多 500 章</option>
+                      <option value="chapters:1000">每册最多 1000 章</option>
+                      <option value="chapters:2000">每册最多 2000 章</option>
+                      <option value="size:30">每册约 30 MB</option>
+                      <option value="size:50">每册约 50 MB</option>
+                      <option value="size:100">每册约 100 MB</option>
+                    </select>
+                    <div class="settings-hint">阅读器打不开大文件时，按章数或大小分册，文件名后加“（第 N 册）”，尽量在卷首分开。只影响 EPUB。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsEpubLineHeight">EPUB 行距</label>
+                    <select id="settingsEpubLineHeight">
+                      <option value="">不指定（跟随阅读器）</option>
+                      <option value="1.3">1.3（紧凑）</option>
+                      <option value="1.4">1.4</option>
+                      <option value="1.5">1.5（标准）</option>
+                      <option value="1.75">1.75</option>
+                      <option value="2">2.0（疏朗）</option>
+                    </select>
+                    <div class="settings-hint">留空则用阅读器自己的行距。只影响 EPUB。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsEpubParagraphSpacing">EPUB 段间距</label>
+                    <select id="settingsEpubParagraphSpacing">
+                      <option value="">不指定（默认 0.6）</option>
+                      <option value="0">0（无段间距）</option>
+                      <option value="0.2">0.2（紧凑）</option>
+                      <option value="0.25">0.25</option>
+                      <option value="0.3">0.3</option>
+                      <option value="0.5">0.5（标准）</option>
+                    </select>
+                    <div class="settings-hint">默认 0.6em，0 表示段落之间不留空。只影响 EPUB。</div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">EPUB 封面</span>
+                    <label class="switch-row">
+                      <input id="settingsEmbedEpubCover" type="checkbox">
+                      <span>将封面内嵌到 EPUB 并作为第一页</span>
+                    </label>
+                    <div class="settings-hint">关闭后 EPUB 不含封面页，可以和“另存封面图片”分开控制。</div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="download" data-settings-section="extras">
+              <details class="settings-fold">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="settings-card-title">封面与更新</span>
+                    <span class="settings-fold-desc">另存封面图片、自动检查更新</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <span class="field-label">书籍封面</span>
+                    <label class="switch-row">
+                      <input id="settingsSaveCoverFile" type="checkbox">
+                      <span>导出时同时保存封面图片</span>
+                    </label>
+                    <div class="settings-hint">导出时在同一目录另存一张封面图片，没有封面的书会跳过。</div>
+                  </div>
+                  <div class="field">
+                    <label class="switch-row">
+                      <input id="settingsAutoCheckDownloadUpdates" type="checkbox">
+                      <span>自动检查已下载书籍更新</span>
+                    </label>
+                    <div class="settings-hint">启动时和之后每小时检查一次在线目录，只提示，不自动重下。</div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="download" data-settings-section="retry">
+              <details class="settings-fold">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="settings-card-title">出错重试与通知</span>
+                    <span class="settings-fold-desc">下载出错后自动重试、失败时弹系统通知</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <label class="field-label" for="settingsAutoRetryCount">重试次数</label>
+                    <input id="settingsAutoRetryCount" class="text-input" type="number" min="0" max="10" step="1" value="0" inputmode="numeric" aria-describedby="settingsAutoRetryCountHint">
+                    <div id="settingsAutoRetryCountHint" class="settings-hint">下载出错后自动重试几次，从断点继续，不会重下已完成的章节。默认 0，不自动重试；可填 0–10。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="settingsAutoRetryInterval">重试间隔（秒）</label>
+                    <input id="settingsAutoRetryInterval" class="text-input" type="number" min="5" max="3600" step="1" value="30" inputmode="numeric" aria-describedby="settingsAutoRetryIntervalHint">
+                    <div id="settingsAutoRetryIntervalHint" class="settings-hint">每次重试前等待的秒数，默认 30，可填 5–3600。等待时任务上会显示第几次重试，可随时暂停或取消。</div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">失败通知</span>
+                    <label class="switch-row">
+                      <input id="settingsNotifyOnDownloadFailure" type="checkbox">
+                      <span>下载失败时弹系统通知</span>
+                    </label>
+                    <div class="settings-hint">重试用完仍失败（或有章节没下成）时弹一条系统通知，写明书名和出错原因。Windows、macOS、Linux 可用。默认关闭。</div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="reading" data-settings-section="reading-basics">
+              <details class="settings-fold" id="settingsReadingBasics" open="">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="field-label settings-card-title settings-fold-title">启动与阅读</span>
+                    <span class="settings-fold-desc">启动页面、阅读模式与常用显示</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <span class="field-label">启动页面</span>
+                    <div class="format-toggle" id="settingsStartupPage" role="group" aria-label="启动页面">
+                      <button class="format-toggle-button" type="button" data-value="search" aria-pressed="true">搜索</button>
+                      <button class="format-toggle-button" type="button" data-value="local_bookshelf" aria-pressed="false">本地书架</button>
+                      <button class="format-toggle-button" type="button" data-value="official_bookshelf" aria-pressed="false">官方书架</button>
+                    </div>
+                    <div class="settings-hint">保存后下次启动生效。官方书架未登录或没有缓存时，会先打开本地书架。</div>
+                  </div>
+                  <label class="switch-row">
+                    <input id="settingsReaderImmersiveDefault" type="checkbox">
+                    <span>默认使用沉浸式阅读</span>
+                  </label>
+                  <div class="settings-hint">进入阅读器时先隐藏工具栏，点正文中央退出沉浸阅读。</div>
+                  <label class="switch-row">
+                    <input id="settingsReaderSimpleMode" type="checkbox">
+                    <span>简洁阅读模式</span>
+                  </label>
+                  <div class="settings-hint">只保留目录、上下章和字号，隐藏段评、翻页、行距、配色、自动阅读等工具。</div>
+                  <div class="field">
+                    <span class="field-label">选项大小</span>
+                    <div class="format-toggle" id="settingsReaderOptionSize" role="group" aria-label="选项大小">
+                      <button class="format-toggle-button" type="button" data-value="small" aria-pressed="false">小</button>
+                      <button class="format-toggle-button active" type="button" data-value="medium" aria-pressed="true">中</button>
+                      <button class="format-toggle-button" type="button" data-value="large" aria-pressed="false">大</button>
+                    </div>
+                    <div class="settings-hint">阅读页、书架和历史页的按钮一起变化。手机上选“小”可以少占几行。</div>
+                  </div>
+                  <div class="button-row">
+                    <button class="ghost-button" type="button" id="settingsReaderThemeButton" aria-haspopup="dialog" aria-controls="readerThemeOverlay" aria-expanded="false">阅读主题与背景</button>
+                  </div>
+                  <div class="settings-hint">可选择预设或自定义颜色和本地背景；默认仅用于阅读器。</div>
+                  <label class="switch-row">
+                    <input id="settingsReaderSyncAppTheme" type="checkbox" aria-describedby="settingsReaderSyncAppThemeHint">
+                    <span>应用界面跟随阅读配色</span>
+                  </label>
+                  <div class="settings-hint" id="settingsReaderSyncAppThemeHint">让搜索、书架、设置等页面也用阅读主题的配色，背景图片只用于正文。关闭后主界面用“外观”里的设置。</div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="reading" data-settings-section="comic">
+              <details class="settings-fold" id="settingsReadingComic">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="field-label settings-card-title settings-fold-title">漫画</span>
+                    <span class="settings-fold-desc">默认阅读、下载与翻页行为</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <label class="switch-row">
+                    <input id="settingsComicImmersiveDefault" type="checkbox">
+                    <span>漫画默认使用沉浸模式</span>
+                  </label>
+                  <div class="settings-hint">打开漫画时隐藏工具栏，手机上连系统栏一起隐藏；点画面中央退出沉浸阅读。</div>
+                  <div class="field">
+                    <span class="field-label">漫画默认阅读方式</span>
+                    <div class="format-toggle" id="settingsComicDefaultMode" role="group" aria-label="漫画默认阅读方式">
+                      <button class="format-toggle-button" type="button" data-value="scroll" aria-pressed="false">上下滚动</button>
+                      <button class="format-toggle-button" type="button" data-value="paged" aria-pressed="false">单页翻页</button>
+                      <button class="format-toggle-button" type="button" data-value="paged_rtl" aria-pressed="false">从右往左</button>
+                    </div>
+                    <div class="settings-hint">只决定每次启动后第一次打开漫画的方式，阅读时可在底栏切换。</div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">漫画下载格式</span>
+                    <div class="format-toggle" id="settingsComicDownloadFormat" role="group" aria-label="漫画下载格式">
+                      <button class="format-toggle-button" type="button" data-value="images" aria-pressed="false">图片文件夹</button>
+                      <button class="format-toggle-button" type="button" data-value="cbz" aria-pressed="false">CBZ</button>
+                      <button class="format-toggle-button" type="button" data-value="pdf" aria-pressed="false">PDF</button>
+                    </div>
+                    <div class="settings-hint">CBZ 和 PDF 都是每话一个文件。CBZ 漫画阅读器（如 Tachiyomi、Perfect Viewer、YACReader）能直接打开，PDF 用任何 PDF 阅读器都能看。</div>
+                  </div>
+                  <div class="field">
+                    <label class="switch-row">
+                      <input id="settingsComicAutoNext" type="checkbox" aria-describedby="settingsComicAutoNextHint">
+                      <span>上下滚动时滑到底自动进入下一话</span>
+                    </label>
+                    <div id="settingsComicAutoNextHint" class="settings-hint">默认关闭。开启后在上下滚动模式里读到本话末尾会先提示一次，继续下滑即进入下一话，不用再点“下一话”。单页翻页模式不受影响。</div>
+                  </div>
+                  <div class="field">
+                    <label class="switch-row">
+                      <input id="settingsComicContinuousStrip" type="checkbox" aria-describedby="settingsComicContinuousStripHint">
+                      <span>跨话连续长条（上下滚动时两话接成一条）</span>
+                    </label>
+                    <div id="settingsComicContinuousStripHint" class="settings-hint">默认关闭。开启后在上下滚动模式里，快读到本话末尾时会把下一话接在下面，两话图片连成一条，一直往下滑就进入下一话，标题和进度跟着切换；往回滑能回到上一话结尾。开启时上面的“滑到底自动进入下一话”不再需要，自动停用。单页翻页模式不受影响。</div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card settings-fold-card" data-settings-category="reading" data-settings-section="paragraph-comments">
+              <details class="settings-fold" id="settingsReadingComments">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="field-label settings-card-title settings-fold-title">段评</span>
+                    <span class="settings-fold-desc">正文段评与气泡显示</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <label class="switch-row">
+                    <input id="settingsParaCommentsEnabled" type="checkbox" checked="">
+                    <span>启用段评功能</span>
+                  </label>
+                  <div class="settings-hint">关闭后不加载段评，正文里也不显示气泡和“段评”按钮。</div>
+                  <label class="switch-row">
+                    <input id="settingsShowParaBadges" type="checkbox" checked="">
+                    <span>显示文中段评气泡</span>
+                  </label>
+                  <div class="settings-hint">关闭后正文里不显示段评数，“段评”按钮仍可用。</div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card" data-settings-category="reading" data-settings-section="shelf">
+              <span class="field-label settings-card-title">书架与发现</span>
+              <div class="field">
+                <span class="field-label">发现页与搜索增强</span>
+                <label class="switch-row">
+                  <input id="settingsDiscoverEnhanced" type="checkbox">
+                  <span>发现页显示推荐、排行榜和继续阅读，搜索带联想和评分筛选</span>
+                </label>
+                <div class="settings-hint">详情页作者名可以点进作者主页，搜索出错可以重试。推荐和联想会额外请求番茄接口，已限频并缓存。</div>
+              </div>
+              <div class="field">
+                <span class="field-label">书架增强</span>
+                <label class="switch-row">
+                  <input id="settingsShelfEnhanced" type="checkbox">
+                  <span>本地书架显示今日已读、新章节数和“已读完”，可手动检查更新</span>
+                </label>
+                <div class="settings-hint">长按书籍进入多选，多选时点封面即勾选；断网且书架为空时引到离线书库。“检查更新”只在点击时联网。</div>
+              </div>
+              <div class="field">
+                <span class="field-label">书架按连载状态分类</span>
+                <label class="switch-row">
+                  <input id="settingsShelfStatusFilter" type="checkbox">
+                  <span>书架可按连载中、已完结、断更（含停更）、已下架筛选</span>
+                </label>
+                <div class="format-toggle" id="settingsShelfStalledDays" role="group" aria-label="断更标准">
+                  <button class="format-toggle-button" type="button" data-value="30" aria-pressed="false">30 天</button>
+                  <button class="format-toggle-button" type="button" data-value="60" aria-pressed="false">60 天</button>
+                  <button class="format-toggle-button" type="button" data-value="90" aria-pressed="false">90 天</button>
+                  <button class="format-toggle-button" type="button" data-value="180" aria-pressed="false">180 天</button>
+                </div>
+                <div class="settings-hint">连载中的书超过上面的天数没有新章节算断更，番茄找不到的书算已下架；这两类要先点“检查更新”。</div>
+              </div>
+              <div class="field">
+                <span class="field-label">增强 TXT 导入</span>
+                <label class="switch-row">
+                  <input id="settingsTxtImportEnhanced" type="checkbox">
+                  <span>导入 TXT 时由后端识别编码和目录，支持到 256 MiB</span>
+                </label>
+                <div class="settings-hint">识别编码（含 Big5）并自动挑选分章规则，支持到 256 MiB。关闭后用原来的方式，最多 32 MiB，分章可能不同。</div>
+              </div>
+            </section>
+
+            <section class="settings-card" data-settings-category="reading" data-settings-section="listen">
+              <span class="field-label settings-card-title">听书</span>
+              <div class="field" id="settingsListenNativeMediaField" hidden="">
+                <span class="field-label">听书锁屏和后台控制</span>
+                <label class="switch-row">
+                  <input id="settingsListenNativeMedia" type="checkbox">
+                  <span>听书时在通知栏和锁屏显示播放控制，支持耳机按键</span>
+                </label>
+                <div class="settings-hint">仅 Android。锁屏或切到后台后接着播下一章，可在通知栏和锁屏控制；来电或拔耳机时暂停。关闭后系统可能在一章读完后停止播放。第一次使用时 Android 13 及以上会询问通知权限。</div>
+              </div>
+              <div class="field">
+                <span class="field-label">有声书下载</span>
+                <label class="switch-row">
+                  <input id="settingsAudioDownload" type="checkbox">
+                  <span>听书面板里可以把音频逐章存到保存目录</span>
+                </label>
+                <div class="settings-hint">听书面板里多出“下载音频”，点了才按章存到保存目录，已存在的章节会跳过，出错就停下、再点接着下。系统朗读不能下载。</div>
+              </div>
+            </section>
+
+            <section class="settings-card" data-settings-category="reading" id="readerExtrasSettings"></section>
+            <!-- 「高级」默认收起：不常改的项放这里，常用项留在外面。 -->
+            <section class="settings-card settings-fold-card settings-advanced-card" data-settings-category="reading">
+              <details class="settings-fold" id="settingsReadingAdvanced">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="settings-card-title settings-fold-title">高级</span>
+                    <span class="settings-fold-desc">漫画预加载、短剧控件自动隐藏</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <label class="field-label">漫画单页模式提前加载</label>
+                    <div class="format-toggle" id="settingsComicPreloadAhead" role="group" aria-label="漫画单页模式提前加载">
+                      <button class="format-toggle-button" type="button" data-value="1" aria-pressed="false">1 页</button>
+                      <button class="format-toggle-button" type="button" data-value="2" aria-pressed="false">2 页</button>
+                      <button class="format-toggle-button" type="button" data-value="3" aria-pressed="false">3 页</button>
+                      <button class="format-toggle-button" type="button" data-value="5" aria-pressed="false">5 页</button>
+                    </div>
+                    <div class="settings-hint">默认 3 页。网络慢可以调大，流量或内存紧张可以调小；需要解密的页面最多提前 2 页。</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">短剧播放控件自动隐藏</label>
+                    <div class="format-toggle" id="settingsPlayerControlsIdle" role="group" aria-label="短剧播放控件自动隐藏">
+                      <button class="format-toggle-button" type="button" data-value="2" aria-pressed="false">2 秒</button>
+                      <button class="format-toggle-button" type="button" data-value="3" aria-pressed="false">3 秒</button>
+                      <button class="format-toggle-button" type="button" data-value="5" aria-pressed="false">5 秒</button>
+                      <button class="format-toggle-button" type="button" data-value="8" aria-pressed="false">8 秒</button>
+                    </div>
+                    <div class="settings-hint">默认 3 秒。沉浸播放时多久不操作就收起返回和控制按钮。</div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card" data-settings-category="appearance">
+              <div class="field">
+                <span class="field-label settings-card-title">界面外观</span>
+                <p class="settings-hint settings-conflict-hint" id="settingsAppAppearanceSyncHint" role="status" hidden=""></p>
+                <label class="field-label" for="languageSelect">界面语言</label>
+                <select class="language-select settings-language-select" id="languageSelect" title="语言" aria-label="界面语言">
+                  <option value="zh-CN">中文</option>
+                  <option value="en-US">English</option>
+                  <option value="ru-RU">Русский</option>
+                </select>
+                <span class="field-label">明暗模式</span>
+                <div class="format-toggle" id="settingsAppAppearance" role="group" aria-label="界面明暗模式">
+                  <button class="format-toggle-button" type="button" data-value="system" aria-pressed="false">跟随系统</button>
+                  <button class="format-toggle-button" type="button" data-value="light" aria-pressed="false">浅色</button>
+                  <button class="format-toggle-button" type="button" data-value="dark" aria-pressed="false">深色</button>
+                  <button class="format-toggle-button" type="button" data-value="classic" aria-pressed="false">经典</button>
+                </div>
+                <div class="settings-hint">只影响主界面；这里选完立即生效。</div>
+                <label class="field-label">配色</label>
+                <div class="format-toggle" id="settingsAppAccent" role="group" aria-label="界面配色">
+                  <button class="format-toggle-button" type="button" data-value="default" aria-pressed="false">默认</button>
+                  <button class="format-toggle-button" type="button" data-value="field" aria-pressed="false">草野</button>
+                  <button class="format-toggle-button" type="button" data-value="lemon" aria-pressed="false">柠檬</button>
+                  <button class="format-toggle-button" type="button" data-value="ink" aria-pressed="false">黑白</button>
+                  <button class="format-toggle-button" type="button" data-value="dusk" aria-pressed="false">暮紫</button>
+                  <button class="format-toggle-button" type="button" data-value="sakura" aria-pressed="false">樱粉</button>
+                </div>
+                <div class="settings-hint">用于搜索、书架、历史和设置页；阅读器配色在“阅读主题与背景”里设置。</div>
+                <!-- Issue #433：墨水屏界面优化，只存在本机，默认关闭。 -->
+                <div class="field eink-ui-settings" id="einkUiSettings">
+                  <span class="field-label">墨水屏</span>
+                  <label class="switch-row">
+                    <input id="einkUiEnabled" type="checkbox">
+                    <span>墨水屏界面优化</span>
+                  </label>
+                  <div class="settings-hint">去掉阴影、动画和灰色色块，界面只用纯黑和纯白。只对这台设备生效；阅读器里还有单独的“墨水屏显示模式”。</div>
+                  <label class="switch-row">
+                    <input id="einkUiBold" type="checkbox">
+                    <span>文字加粗</span>
+                  </label>
+                  <label class="switch-row">
+                    <input id="einkUiBorder" type="checkbox">
+                    <span>边框加粗</span>
+                  </label>
+                </div>
+                <label class="field-label">界面密度</label>
+                <div class="format-toggle" id="settingsAppDensity" role="group" aria-label="界面密度">
+                  <button class="format-toggle-button" type="button" data-value="compact" aria-pressed="false">紧凑</button>
+                  <button class="format-toggle-button" type="button" data-value="comfortable" aria-pressed="false">标准</button>
+                  <button class="format-toggle-button" type="button" data-value="roomy" aria-pressed="false">宽松</button>
+                </div>
+                <div class="settings-hint">紧凑模式缩小间距，一屏显示更多，不隐藏功能。</div>
+                <!-- Issue #492：番茄给一些书换了新书名和新封面，用户可以选回原名和原封面。只改显示。 -->
+                <label class="field-label">书名和封面</label>
+                <div class="format-toggle" id="settingsTitleDisplay" role="group" aria-label="书名和封面">
+                  <button class="format-toggle-button" type="button" data-value="current" aria-pressed="true">番茄现在的</button>
+                  <button class="format-toggle-button" type="button" data-value="original" aria-pressed="false">原名和原封面</button>
+                </div>
+                <div class="settings-hint">番茄会给一些书换新书名和新封面。选“原名和原封面”后，书架、搜索结果和详情页显示原来的书名，有原封面的也一起换。只改显示；下载的文件名想用原名，请在导出文件名格式里用 {original_title}。</div>
+                <!-- Issue #472：手机竖屏时卡片离屏幕边缘的距离，用户自己拖滑块调，只存在本机，默认 18px。 -->
+                <div class="field mobile-gutter-settings" id="mobileGutterSettings">
+                  <label class="field-label" for="mobileGutterRange">页面边距</label>
+                  <div class="mobile-gutter-row">
+                    <input id="mobileGutterRange" type="range" min="0" max="24" step="1" value="18" aria-label="页面边距" aria-describedby="mobileGutterInactiveHint">
+                    <output id="mobileGutterValue" for="mobileGutterRange">18px</output>
+                    <button class="ghost-button mobile-gutter-reset" id="mobileGutterReset" type="button">恢复默认</button>
+                  </div>
+                  <!-- 平板、手机横屏时滑块不起作用：变灰不可拖动，并显示下面这行。转屏后实时切换。 -->
+                  <div class="settings-hint mobile-gutter-inactive-hint" id="mobileGutterInactiveHint" hidden="">只在手机竖屏时生效</div>
+                  <div class="settings-hint">手机竖屏时，卡片离屏幕边缘的距离，默认 18px，调小内容更宽。拖动时马上就能看到效果。只对这台设备生效，不影响阅读器的页边距。</div>
+                </div>
+                <span class="field-label">导航栏显示的入口</span>
+                <div class="settings-nav-visibility" id="settingsNavVisibility" role="group" aria-label="导航栏显示的入口">
+                  <label class="switch-row"><input type="checkbox" data-nav-view="drama" checked=""><span>短剧</span></label>
+                  <label class="switch-row"><input type="checkbox" data-nav-view="comic" checked=""><span>漫画</span></label>
+                  <label class="switch-row"><input type="checkbox" data-nav-view="bookshelf" checked=""><span>书架</span></label>
+                  <label class="switch-row"><input type="checkbox" data-nav-view="resume" checked=""><span>继续阅读</span></label>
+                  <label class="switch-row"><input type="checkbox" data-nav-view="resume_watch" checked=""><span>继续播放（拆开后才有）</span></label>
+                  <label class="switch-row"><input type="checkbox" data-nav-view="history" checked=""><span>历史</span></label>
+                </div>
+                <div class="settings-hint">取消勾选的入口不在导航栏（手机上是底栏）显示，剩下的会自动铺开；对应功能和数据不受影响，随时可以勾回来。搜索和设置始终显示；两个「继续」入口本来只在有记录时出现。</div>
+                <label class="switch-row">
+                  <input id="settingsResumeSplit" type="checkbox">
+                  <span>把「继续阅读」和「继续播放」拆成两个入口</span>
+                </label>
+                <div class="settings-hint">默认是同一个入口，显示最近看过的那一条（书或剧）。打开后：一个入口只继续读书，另一个只继续看剧 / 漫画，各取各自的最近一条。</div>
+                <!-- Issue #522：手机上底栏位置有限，书城/短剧/漫画默认折成一个「内容」入口；想各占一格就关掉它。 -->
+                <label class="switch-row">
+                  <input id="settingsNavFoldMedia" type="checkbox" checked="">
+                  <span>手机上把书城 / 短剧 / 漫画折叠成一个「内容」入口</span>
+                </label>
+                <div class="settings-hint">折叠后长按「内容」会浮出三个选项，按住滑过去松手就切换（点一下也会弹出）。关掉后三个入口各占底栏一格。</div>
+              </div>
+            </section>
+
+            <section class="settings-card" data-settings-category="system">
+              <div class="field">
+                <span class="field-label settings-card-title">任务与状态栏</span>
+                <label class="field-label">任务进度显示位置</label>
+                <div class="format-toggle" id="settingsTaskProgressScope" role="group" aria-label="任务进度显示位置">
+                  <button class="format-toggle-button" type="button" data-value="all" aria-pressed="false">全部页面</button>
+                  <button class="format-toggle-button" type="button" data-value="history" aria-pressed="false">仅历史页</button>
+                  <button class="format-toggle-button" type="button" data-value="hidden" aria-pressed="false">不显示</button>
+                </div>
+                <div class="settings-hint">默认只在“历史记录”显示下载进度；选“全部页面”时其他页面底部也会显示。清空记录不会删除本地文件。</div>
+                <!-- Issue #385: these three switches only do anything on Android.
+                     Marked with a shared class so app.js can hide the whole group
+                     on desktop/iOS instead of leaving dead switches that explain
+                     "this does nothing on your platform" in their hint. -->
+                <div class="field android-only-field">
+                  <label class="switch-row">
+                    <input id="settingsImmersiveSystemBars" type="checkbox" aria-describedby="settingsImmersiveSystemBarsHint">
+                    <span>沉浸式全屏（隐藏系统状态栏）</span>
+                  </label>
+                  <div class="settings-hint" id="settingsImmersiveSystemBarsHint">仅在 Android 客户端生效，其他平台保持原样</div>
+                  <label class="switch-row">
+                    <input id="settingsImmersiveKeepNavBar" type="checkbox" aria-describedby="settingsImmersiveKeepNavBarHint">
+                    <span>沉浸式保留小白条（保留底部导航栏）</span>
+                  </label>
+                  <div class="settings-hint" id="settingsImmersiveKeepNavBarHint">仅 Android：只隐藏状态栏，底部导航栏保留。关闭后隐藏全部系统栏。</div>
+                  <label class="switch-row">
+                    <input id="settingsHideStatusBar" type="checkbox" aria-describedby="settingsHideStatusBarHint">
+                    <span>始终隐藏状态栏</span>
+                  </label>
+                  <div class="settings-hint" id="settingsHideStatusBarHint">隐藏 Android 状态栏和应用顶部的时间、电量条。部分机型强制显示状态栏，无法隐藏。</div>
+                  <!-- Issue #432：个别机型量不准系统栏高度时，手动补留白。只存本机，默认 0。 -->
+                  <div class="user-inset-row">
+                    <label for="settingsUserInsetTop">额外顶部留白</label>
+                    <!-- Issue #517：可以为负，负值表示收窄这条带子（个别 ROM 会把系统栏量多）。 -->
+                    <input id="settingsUserInsetTop" class="text-input" type="number" min="-48" max="120" step="1" inputmode="numeric" value="0" title="可为负值：负数是收窄预留的留白">
+                    <label for="settingsUserInsetBottom">额外底部留白</label>
+                    <input id="settingsUserInsetBottom" class="text-input" type="number" min="-48" max="120" step="1" inputmode="numeric" value="0" title="可为负值：负数是收窄预留的留白">
+                  </div>
+                  <div class="settings-hint">一般不需要调：应用会自动让开状态栏、挖孔和系统导航栏。单位是像素，默认 0。只有在个别机型上顶部仍被挡住、底部按钮仍和导航栏重叠时，才把对应的值调大到不再重叠为止，阅读器和底部导航栏一起生效。只对这台设备生效。</div>
+                  <!-- Issue #509：详情页最后几行被底栏挡住时，只给详情页补留白，不跟着上面的全局留白一起把别的页面顶开。只存本机，默认 0。 -->
+                  <div class="user-inset-row mobile-gutter-row">
+                    <label for="settingsDetailBottomInset">详情页底部留白</label>
+                    <input id="settingsDetailBottomInset" type="range" min="0" max="160" step="4" value="0" aria-label="详情页底部留白" aria-describedby="settingsDetailBottomInsetHint">
+                    <output id="settingsDetailBottomInsetValue">0px</output>
+                    <button class="ghost-button mobile-gutter-reset" id="settingsDetailBottomInsetReset" type="button">恢复默认</button>
+                  </div>
+                  <div class="settings-hint" id="settingsDetailBottomInsetHint">只有详情页（书籍、短剧、漫画的详情）生效：最后几行被底部导航栏挡住、往上滑也滑不出来时，一点点加大到能看全为止。默认 0 就是现在的样子，其他页面不受影响，只对这台设备生效。</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Issue #320: 老板键。全局快捷键只在桌面端注册，boss_key.js 在桌面客户端取消 hidden；移动端和网页版始终隐藏。 -->
+            <section class="settings-card desktop-only-field" data-settings-category="system" id="bossKeySettingsCard" hidden="">
+              <div class="field">
+                <span class="field-label settings-card-title">快捷键隐藏窗口</span>
+                <label class="switch-row">
+                  <input id="settingsBossKeyEnabled" type="checkbox" aria-describedby="settingsBossKeyHint">
+                  <span>启用快捷键隐藏 / 恢复窗口</span>
+                </label>
+                <div class="settings-hint" id="settingsBossKeyHint">按一次隐藏窗口和任务栏图标，并暂停短剧和自动阅读；再按一次恢复。隐藏时只能用这个快捷键（或下面的鼠标键）恢复。</div>
+                <span class="field-label">快捷键</span>
+                <div class="button-row boss-key-row">
+                  <button class="ghost-button boss-key-recorder" type="button" id="settingsBossKeyRecorder" aria-pressed="false" aria-describedby="settingsBossKeyStatus" title="点击后按下新的组合键，Esc 取消">Ctrl + Alt + H</button>
+                  <button class="ghost-button" type="button" id="settingsBossKeyResetButton">恢复默认</button>
+                </div>
+                <div class="settings-hint boss-key-status" id="settingsBossKeyStatus" role="status" aria-live="polite">读取中…</div>
+                <!-- Issue #403: 鼠标按键老板键，仅 Windows（低级鼠标钩子），默认关闭。 -->
+                <span class="field-label">鼠标按键</span>
+                <label class="switch-row">
+                  <input id="settingsBossKeyMouseEnabled" type="checkbox" aria-describedby="settingsBossKeyMouseHint">
+                  <span>用鼠标按键隐藏 / 恢复窗口</span>
+                </label>
+                <select id="settingsBossKeyMouseButton" aria-label="鼠标按键" aria-describedby="settingsBossKeyMouseHint">
+                  <option value="middle">鼠标中键</option>
+                  <option value="x1">侧键 1（后退）</option>
+                  <option value="x2">侧键 2（前进）</option>
+                </select>
+                <div class="settings-hint" id="settingsBossKeyMouseHint">仅 Windows。在任何程序里按所选鼠标键隐藏或恢复窗口；开启期间这个键不再传给其他程序。</div>
+                <div class="settings-hint boss-key-status" id="settingsBossKeyMouseStatus" role="status" aria-live="polite"></div>
+              </div>
+            </section>
+
+            <!-- Issue #403: 关闭时最小化到托盘。仅桌面客户端，boss_key.js 读到状态后取消 hidden。 -->
+            <section class="settings-card desktop-only-field" data-settings-category="system" id="traySettingsCard" hidden="">
+              <div class="field">
+                <span class="field-label settings-card-title">系统托盘</span>
+                <label class="switch-row">
+                  <input id="settingsCloseToTray" type="checkbox" aria-describedby="settingsCloseToTrayHint">
+                  <span>关闭时最小化到托盘</span>
+                </label>
+                <div class="settings-hint" id="settingsCloseToTrayHint">点关闭按钮时收进系统托盘，下载继续；单击托盘图标恢复，托盘菜单里选“退出”才真正退出。</div>
+                <div class="settings-hint boss-key-status" id="settingsTrayStatus" role="status" aria-live="polite"></div>
+              </div>
+            </section>
+
+            <!-- Issue #463: 电脑版小窗模式。仅桌面客户端，app.js 确认是桌面版后取消 hidden。 -->
+            <section class="settings-card desktop-only-field" data-settings-category="system" id="miniWindowSettingsCard" hidden="">
+              <div class="field">
+                <span class="field-label settings-card-title">小窗模式</span>
+                <label class="switch-row">
+                  <input id="settingsMiniWindowButton" type="checkbox" aria-describedby="settingsMiniWindowHint">
+                  <span>标题栏显示小窗按钮</span>
+                </label>
+                <label class="switch-row">
+                  <input id="settingsMiniWindowOnTop" type="checkbox" aria-describedby="settingsMiniWindowHint">
+                  <span>小窗时置顶</span>
+                </label>
+                <div class="settings-hint" id="settingsMiniWindowHint">点标题栏的小窗按钮，窗口缩成竖条放到屏幕右下角，再点一下恢复原来的位置和大小。小窗可以拖动、调整大小，下次会回到上次的位置。</div>
+              </div>
+            </section>
+
+            <section class="settings-card" data-settings-category="system">
+              <div class="field">
+                <span class="field-label settings-card-title">应用伪装</span>
+                <label class="switch-row">
+                  <input id="settingsDisguiseEnabled" type="checkbox" aria-describedby="settingsDisguiseHint">
+                  <span>启用伪装模式</span>
+                </label>
+                <div class="settings-hint" id="settingsDisguiseHint">开启后应用显示为计算器，仅本地生效。输入密码后按 = 解锁。</div>
+                <label class="field-label" for="settingsDisguiseTitle">伪装标题</label>
+                <input id="settingsDisguiseTitle" class="text-input" type="text" maxlength="24" placeholder="计算器" autocomplete="off">
+                <label class="field-label" for="settingsDisguisePin">解锁密码（4-12 位数字）</label>
+                <input id="settingsDisguisePin" class="text-input" type="password" inputmode="numeric" maxlength="12" placeholder="例如 1234" autocomplete="off">
+                <!-- Issue #375: opt-in launcher / recents-card skins. Android only
+                     lets an app switch launcher entries it already shipped, so
+                     the choice is limited to the ones this build pre-declares.
+                     Issue #385: the whole group is hidden off Android. -->
+                <div class="field android-only-field">
+                  <span class="field-label">桌面图标（仅 Android）</span>
+                  <div class="format-toggle" id="settingsLauncherSkin" role="group" aria-label="桌面图标伪装">
+                    <button class="format-toggle-button active" type="button" data-value="default" aria-pressed="true">原样</button>
+                    <button class="format-toggle-button" type="button" data-value="calculator" aria-pressed="false">计算器</button>
+                    <button class="format-toggle-button" type="button" data-value="notes" aria-pressed="false">记事</button>
+                    <button class="format-toggle-button" type="button" data-value="weather" aria-pressed="false">天气</button>
+                  </div>
+                  <div class="settings-hint">桌面图标和应用名换成所选伪装应用。部分桌面要重启后生效，应用信息页仍显示真实名称。</div>
+                  <label class="switch-row">
+                    <input id="settingsTaskCardSkin" type="checkbox" aria-describedby="settingsTaskCardSkinHint">
+                    <span>同时伪装最近任务卡片</span>
+                  </label>
+                  <div class="settings-hint" id="settingsTaskCardSkinHint">进入伪装模式后，多任务界面同样显示伪装名称与图标。</div>
+                </div>
+                <div class="button-row">
+                  <button class="ghost-button" type="button" id="settingsDisguisePreviewButton">进入伪装</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-card" data-settings-category="system">
+              <div class="field">
+                <span class="field-label settings-card-title">搜索记录</span>
+                <label class="switch-row">
+                  <input id="settingsSearchHistoryEnabled" type="checkbox" checked="">
+                  <span>记录搜索关键词</span>
+                </label>
+                <div class="settings-hint">记住小说、短剧、漫画搜索框最近的关键词，只存在本机；条数在“高级”里调整。关闭后不再记录，已有记录保留。</div>
+                <div class="button-row">
+                  <button class="ghost-button" type="button" id="settingsClearSearchHistoryButton">清除搜索记录</button>
+                </div>
+                <div class="settings-hint" id="settingsSearchHistoryStatus" role="status" aria-live="polite"></div>
+              </div>
+              <!-- Issue #430：本地阅读历史，默认开启。 -->
+              <div class="field">
+                <span class="field-label settings-card-title">阅读历史</span>
+                <label class="switch-row">
+                  <input id="settingsReadingHistoryEnabled" type="checkbox" checked="">
+                  <span>记录阅读历史</span>
+                </label>
+                <div class="settings-hint">在“历史 → 阅读历史”里列出读过的书，不用登录，只存在本机。关闭后不再记录新的阅读，已有记录保留，可以在那里删除或清空。</div>
+              </div>
+              <!-- Issue #521：短剧 / 漫画的观看记录各自一个开关，和书分开配置。 -->
+              <div class="field">
+                <span class="field-label settings-card-title">观看历史</span>
+                <label class="switch-row">
+                  <input id="settingsRecordDramaHistory" type="checkbox" checked="">
+                  <span>记录短剧观看</span>
+                </label>
+                <label class="switch-row">
+                  <input id="settingsRecordComicHistory" type="checkbox" checked="">
+                  <span>记录漫画阅读</span>
+                </label>
+                <div class="settings-hint">关掉后不再记录新的短剧 / 漫画观看，历史里已有的记录保留。和阅读历史共用同一个列表，点一下从上次看到的那一集 / 那一话接着看。</div>
+              </div>
+            </section>
+            <section class="settings-card" data-settings-category="system" id="backupSettingsCard">
+              <div class="field">
+                <span class="field-label settings-card-title">备份与恢复</span>
+                <div class="settings-hint">把书架、阅读进度和时长、阅读历史、设置、划线和替换规则导出成一个文件，换设备或重装后导入恢复。不含账号登录信息、设备标识和保存目录。</div>
+                <div class="button-row">
+                  <button class="ghost-button" type="button" id="settingsBackupExportButton">导出备份</button>
+                  <button class="ghost-button" type="button" id="settingsBackupImportButton">从文件恢复</button>
+                </div>
+                <input id="settingsBackupFileInput" type="file" accept=".json,application/json" aria-label="选择备份文件" hidden="">
+                <!-- #414 WebDAV 云端备份：只连用户自己的服务器，配置只存在本机（webdav.rs / webdav.js）。 -->
+                <div class="field" id="settingsWebdavField">
+                  <span class="field-label">WebDAV 云端备份</span>
+                  <label class="switch-row">
+                    <input id="settingsWebdavEnabled" type="checkbox" aria-describedby="settingsWebdavHint">
+                    <span>把备份传到你自己的 WebDAV 服务器，换设备时从云端恢复</span>
+                  </label>
+                  <div class="settings-hint" id="settingsWebdavHint">默认关闭。只连你自己填写的 WebDAV 服务器（坚果云、Nextcloud、群晖、Alist 等），项目不运营服务器，也不经手任何数据。备份的内容和“导出备份”相同：设置、书架、阅读进度和听书进度；账号登录信息不会上传。</div>
+                  <div class="webdav-panel" id="settingsWebdavPanel" hidden="">
+                    <label class="field-label" for="settingsWebdavUrl">服务器地址</label>
+                    <input id="settingsWebdavUrl" class="text-input" type="url" maxlength="512" placeholder="https://dav.example.com/dav/" autocomplete="off" spellcheck="false">
+                    <label class="field-label" for="settingsWebdavUsername">用户名</label>
+                    <input id="settingsWebdavUsername" class="text-input" type="text" maxlength="256" autocomplete="off" spellcheck="false">
+                    <label class="field-label" for="settingsWebdavPassword">密码</label>
+                    <input id="settingsWebdavPassword" class="text-input" type="password" maxlength="1024" placeholder="坚果云等服务请填应用密码" autocomplete="new-password">
+                    <label class="field-label" for="settingsWebdavFolder">远程文件夹</label>
+                    <input id="settingsWebdavFolder" class="text-input" type="text" maxlength="256" placeholder="FanqieNovelDownloader" autocomplete="off" spellcheck="false">
+                    <div class="button-row">
+                      <button class="ghost-button" type="button" id="settingsWebdavTestButton">测试连接</button>
+                    </div>
+                    <label class="switch-row">
+                      <input id="settingsWebdavAutoBackup" type="checkbox">
+                      <span>切到后台或退出时自动备份</span>
+                    </label>
+                    <div class="settings-hint">内容没变就跳过。这台设备要先点一次“立即备份”或“从云端恢复”，之后才会自动备份，免得新设备的空数据盖掉云端那份。</div>
+                    <label class="switch-row">
+                      <input id="settingsWebdavUploadNovels" type="checkbox">
+                      <span>下载完成后上传小说文件（TXT / EPUB）</span>
+                    </label>
+                    <div class="settings-hint">按文件名和大小增量上传到远程文件夹里的 novels 目录，同名同大小的文件会跳过。短剧和漫画不上传。</div>
+                    <div class="settings-hint android-only-field">Android：保存目录是系统授权的目录时，小说文件读不到，无法上传，只能备份设置和进度。</div>
+                    <div class="button-row">
+                      <button class="ghost-button" type="button" id="settingsWebdavBackupButton">立即备份</button>
+                      <button class="ghost-button" type="button" id="settingsWebdavRestoreButton">从云端恢复</button>
+                      <button class="ghost-button" type="button" id="settingsWebdavSyncNovelsButton">上传已下载的小说</button>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="settingsWebdavShelfButtons">书架页快捷按钮</label>
+                      <select id="settingsWebdavShelfButtons">
+                        <option value="">不显示</option>
+                        <option value="backup">只显示“云端备份”</option>
+                        <option value="both">“云端备份”和“云端恢复”</option>
+                      </select>
+                    </div>
+                    <div class="settings-hint">显示在书架标题旁，用上面已保存的设置一键备份或恢复；恢复前一样会先显示云端备份的时间和内容，确认后才合并。</div>
+                    <div class="settings-hint" id="settingsWebdavStatus" role="status" aria-live="polite"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section class="settings-card" data-settings-category="system" id="storageManagementCard">
+              <div class="field">
+                <span class="field-label settings-card-title">存储管理</span>
+                <div class="storage-summary" id="storageOverviewTotal" role="status">正在读取存储占用…</div>
+                <div class="storage-category-list" id="storageCategoryList" aria-live="polite"></div>
+                <div class="button-row">
+                  <button class="ghost-button" type="button" id="storageRefreshButton">刷新</button>
+                  <button class="ghost-button" type="button" id="storageClearAllButton">清理可重建数据</button>
+                </div>
+                <div class="button-row">
+                  <button class="ghost-button" type="button" id="storageCacheDetailsButton">查看缓存明细</button>
+                </div>
+                <div class="storage-cache-details" id="storageCacheDetails" role="status" aria-live="polite" hidden=""></div>
+                <details class="settings-fold storage-maintenance-fold" id="storageMaintenanceFold">
+                  <summary class="settings-fold-summary">
+                    <span class="settings-fold-heading">
+                      <span class="settings-card-title settings-fold-title">自动清理规则</span>
+                      <span class="settings-fold-desc" id="storagePolicySummary" aria-live="polite">定时：关闭 · 超限：关闭</span>
+                    </span>
+                    <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                  </summary>
+                  <div class="settings-fold-body storage-maintenance-body">
+                    <div class="field">
+                      <label class="field-label" for="storageCleanupInterval">定时自动清理</label>
+                      <select id="storageCleanupInterval">
+                        <option value="0">关闭</option><option value="1">每天</option><option value="7">每周</option><option value="30">每月</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="storageCleanupThreshold">缓存超过容量时自动清理</label>
+                      <select id="storageCleanupThreshold">
+                        <option value="0">关闭</option><option value="536870912">512 MB</option><option value="1073741824">1 GB</option><option value="2147483648">2 GB</option>
+                      </select>
+                    </div>
+                  </div>
+                </details>
+                <div class="settings-hint">只清理可重新获取的缓存和旧日志；已下载小说、已下载短剧及数据库不会被清理。自动检查仅在应用运行时进行。</div>
+                <div class="settings-hint" id="storageManagementStatus" role="status" aria-live="polite"></div>
+              </div>
+            </section>
+            <section class="settings-card" data-settings-category="system">
+              <div class="field">
+                <span class="field-label settings-card-title">检查更新</span>
+                <label class="switch-row">
+                  <input id="settingsAutoCheckAppUpdate" type="checkbox" checked="">
+                  <span>启动时自动检查新版本</span>
+                </label>
+                <div class="settings-hint">关闭后启动时不再联网检查，需要时点下面的按钮。</div>
+                <div class="button-row">
+                  <button class="accent-button" type="button" id="settingsCheckUpdateButton">检查更新</button>
+                </div>
+                <div class="settings-hint" id="settingsUpdateHint">尚未检查更新</div>
+              </div>
+            </section>
+
+            <!-- 「高级」默认收起：不常改的项放这里，常用项留在外面。 -->
+            <section class="settings-card settings-fold-card settings-advanced-card" data-settings-category="system">
+              <details class="settings-fold" id="settingsSystemAdvanced">
+                <summary class="settings-fold-summary">
+                  <span class="settings-fold-heading">
+                    <span class="settings-card-title settings-fold-title">高级</span>
+                    <span class="settings-fold-desc">搜索记录条数、诊断日志</span>
+                  </span>
+                  <span class="settings-fold-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="settings-fold-body">
+                  <div class="field">
+                    <label class="field-label">每个搜索框保留的关键词</label>
+                    <div class="format-toggle" id="settingsSearchHistoryLimit" role="group" aria-label="每个搜索框保留的关键词">
+                      <button class="format-toggle-button" type="button" data-value="5" aria-pressed="false">5 个</button>
+                      <button class="format-toggle-button" type="button" data-value="10" aria-pressed="false">10 个</button>
+                      <button class="format-toggle-button" type="button" data-value="20" aria-pressed="false">20 个</button>
+                      <button class="format-toggle-button" type="button" data-value="30" aria-pressed="false">30 个</button>
+                    </div>
+                    <div class="settings-hint">默认 10 个。调小后多出的旧记录不再显示，下次搜索时清掉。</div>
+                  </div>
+                  <div class="field" id="settingsLogField">
+                    <span class="field-label settings-card-title">诊断日志</span>
+                    <div class="settings-log-status" id="settingsLogStatus">始终开启，不能关闭</div>
+                    <div class="settings-hint">日志只保存在本机，记录运行状态和错误，账号、Cookie 等敏感信息会脱敏。反馈错误时必须附上导出的日志文件，没有日志的错误反馈不会处理。日志位置：<span id="settingsLogPath" style="user-select:text;word-break:break-all;">读取中…</span></div>
+                    <div class="button-row">
+                      <button class="ghost-button" id="settingsOpenLogDirButton" type="button">打开日志目录</button>
+                      <button class="ghost-button" id="settingsExportLogButton" type="button">导出诊断日志</button>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <section class="settings-card" data-settings-category="system">
+              <div class="field">
+                <span class="field-label settings-card-title">关于</span>
+                <div class="about-copy">
+                  <strong class="about-app-title" id="settingsAboutName">番茄小说下载器</strong>
+                  <span class="settings-hint" id="settingsAboutVersion"></span>
+                  <span class="settings-hint about-system" id="settingsAboutSystem" hidden=""></span>
+                </div>
+                <div class="settings-hint">开源的番茄小说下载与阅读工具，源码和发布页在 GitHub。</div>
+                <div class="button-row">
+                  <button class="ghost-button" type="button" id="settingsOpenRepoButton">打开 GitHub 仓库</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </article>
+      </section>
+    </section>
+
+    <section class="job-drawer panel-shell hidden" id="jobDrawer"></section>
+
+    <!-- Issue #374：非阅读页面的“一键回顶”。只在有可滚动的内容页出现，
+         点按后平滑滚动；用户中途滚轮 / 触摸 / 再次滚动会立即中止。 -->
+    <button class="scroll-top-fab hidden" type="button" id="scrollTopButton" aria-label="返回顶部" title="返回顶部" aria-hidden="true">
+      <svg class="scroll-top-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l6.5 7.5h-4v7.5h-5v-7.5h-4z"></path></svg>
+    </button>
+  </div>
+
+  <!-- 阅读面板（全屏覆盖层） -->
+  <div class="reader-overlay hidden" id="readerOverlay" aria-hidden="true" aria-modal="true" role="dialog" aria-label="阅读">
+    <div class="reader-shell">
+      <header class="reader-header panel-shell safe-top-chrome" id="readerHeader">
+        <div class="reader-header-main">
+          <button class="ghost-button reader-back" type="button" id="readerCloseButton">← 返回</button>
+          <div class="reader-title-block">
+            <div class="reader-book-title" id="readerBookTitle">书名</div>
+            <div class="reader-chapter-line">
+              <div class="reader-chapter-title"><span id="readerChapterTitle">章节</span><span class="reader-source-label" id="readerSourceLabel">在线</span></div>
+              <time class="reader-chapter-time" id="readerChapterTime" hidden=""></time>
+            </div>
+          </div>
+        </div>
+        <div class="window-controls reader-window-controls" id="readerWindowControls" aria-label="阅读器窗口控制">
+          <button class="window-control window-mini-control" type="button" id="readerWindowMiniButton" title="小窗" aria-label="小窗" aria-pressed="false" hidden="">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3V5zm2 2v10h14V7H5zm7 4h6v5h-6v-5z"></path></svg>
+          </button>
+          <button class="window-control" type="button" id="readerWindowMinimizeButton" title="最小化" aria-label="最小化">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14v2H5z"></path></svg>
+          </button>
+          <button class="window-control" type="button" id="readerWindowMaximizeButton" title="最大化" aria-label="最大化">
+            <svg class="window-control-icon-maximize" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5V5zm2 2v10h10V7H7z"></path></svg>
+            <svg class="window-control-icon-restore" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><path d="M8 5h11v11h-2V7H8V5zM5 8h11v11H5V8zm2 2v7h7v-7H7z"></path></svg>
+          </button>
+          <button class="window-control window-control-close" type="button" id="readerWindowCloseButton" title="关闭" aria-label="关闭">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="reader-body">
+        <button class="reader-toc-backdrop hidden" type="button" id="readerTocBackdrop" aria-label="关闭目录"></button>
+        <nav class="reader-toc panel-shell" id="readerToc" aria-label="章节目录">
+          <div class="section-head reader-toc-head">
+            <div class="reader-toc-heading">
+              <div class="reader-toc-book-cover" id="readerTocBookCover" aria-hidden="true"></div>
+              <div class="reader-toc-heading-copy">
+                <div class="section-title">目录</div>
+                <div class="toc-current-volume" id="readerTocCurrentVolume" aria-label="当前分卷" hidden=""></div>
+              </div>
+            </div>
+            <div class="reader-toc-actions">
+              <button class="ghost-button reader-book-details" type="button" id="readerBookDetailsButton">详情</button>
+              <!-- Issue #513：目录栏右侧补一个全屏入口，进/出阅读器现有的沉浸模式。 -->
+              <button class="ghost-button" type="button" id="readerTocImmersiveButton" title="进入沉浸阅读（隐藏工具栏）">全屏</button>
+              <button class="ghost-button" type="button" id="readerCopyChapterButton" title="把当前章节的标题和正文复制到剪贴板">复制本章</button>
+              <button class="ghost-button" type="button" id="readerCatalogRefreshButton">刷新目录</button>
+              <button class="ghost-button reader-toc-close" type="button" id="readerTocCloseButton">关闭</button>
+            </div>
+          </div>
+          <div class="toc-list" id="readerTocList"></div>
+        </nav>
+
+        <main class="reader-content" id="readerContent" tabindex="-1" aria-label="阅读正文">
+          <div class="reader-content-inner" id="readerContentInner">
+            <div class="empty-state">请从左侧目录选择章节</div>
+          </div>
+        </main>
+      </div>
+
+      <footer class="reader-footer panel-shell" id="readerFooter">
+        <div class="reader-navigation">
+          <button class="ghost-button" type="button" id="readerPrevButton">上一章</button>
+          <span class="reader-progress" id="readerProgressLabel"><span id="readerChapterPosition">—</span><span id="readerReadingTime"></span></span>
+          <div class="reader-controls" role="toolbar" aria-label="阅读工具">
+            <button class="ghost-button reader-toc-toggle" type="button" id="readerTocToggleButton" aria-expanded="false" aria-controls="readerToc">目录</button>
+            <button class="ghost-button" type="button" id="readerPageModeButton" aria-pressed="false" title="切换翻页/滚动模式">翻页</button>
+            <button class="ghost-button" type="button" id="readerParaCommentsButton" title="查看本章段评">段评</button>
+            <button class="ghost-button" type="button" id="readerFontDecButton" aria-label="减小字号">A-</button>
+            <button class="ghost-button" type="button" id="readerFontIncButton" aria-label="增大字号">A+</button>
+            <button class="ghost-button" type="button" id="readerLineHeightButton" aria-label="切换行间距">行距：标准</button>
+            <button class="ghost-button reader-width-toggle" type="button" id="readerWidthButton" aria-label="切换正文宽度" title="切换正文宽度">宽度：标准</button>
+            <button class="ghost-button reader-width-toggle reader-spread-toggle" type="button" id="readerSpreadButton" aria-pressed="false" title="横屏翻页时并排显示两页">双页：关</button>
+            <button class="ghost-button" type="button" id="readerThemeSettingsButton" aria-haspopup="dialog" aria-controls="readerThemeOverlay" aria-expanded="false">配色</button>
+            <button class="ghost-button reader-listen-toggle" type="button" id="readerListenButton" aria-controls="listenPanel">听书</button>
+            <button class="ghost-button reader-auto-toggle" type="button" id="readerAutoButton" aria-expanded="false" aria-controls="readerAutoPanel" aria-pressed="false">自动阅读</button>
+          </div>
+          <button class="ghost-button" type="button" id="readerNextButton">下一章</button>
+        </div>
+      </footer>
+      <section class="reader-auto-panel panel-shell hidden" id="readerAutoPanel" role="group" aria-label="自动阅读设置">
+        <label class="reader-auto-field">
+          <span>速度</span>
+          <select id="readerAutoSpeed">
+            <option value="slow">慢</option>
+            <option value="normal">标准</option>
+            <option value="fast">快</option>
+            <option value="turbo">极快</option>
+          </select>
+        </label>
+        <label class="reader-auto-field" title="滚动到底部时自动接上下一章">
+          <span>滚动续章</span>
+          <input type="checkbox" id="readerContinuousScroll" checked="">
+        </label>
+        <button class="ghost-button" type="button" id="readerAutoStartButton" aria-label="开始自动阅读">开始</button>
+      </section>
+    </div>
+  </div>
+
+  <div class="dialog-overlay hidden" id="readerThemeOverlay" aria-hidden="true">
+    <section class="dialog-card panel-shell reader-theme-dialog" role="dialog" aria-modal="true" aria-labelledby="readerThemeTitle" aria-describedby="readerThemeDescription">
+      <div class="reader-theme-heading">
+        <h2 class="section-title" id="readerThemeTitle">阅读主题与背景</h2>
+        <button class="ghost-button" type="button" id="readerThemeCloseButton" aria-label="关闭主题面板">关闭</button>
+      </div>
+      <p class="settings-hint" id="readerThemeDescription">即时预览，修改后自动保存。可在阅读设置中开启“应用界面跟随阅读配色”；“跟随应用”使用应用明暗配色。阅读主题默认只改变阅读器，主界面跟随需开启该选项。</p>
+      <p class="settings-hint settings-conflict-hint" id="readerThemeFixedModeHint" role="status" hidden=""></p>
+      <div class="reader-theme-presets" id="readerThemePresets" role="group" aria-label="阅读主题预设"></div>
+      <div class="reader-theme-colors">
+        <div class="reader-theme-color">
+          <label for="readerTextColor">自定义文字颜色</label>
+          <input type="color" id="readerTextColor" value="#1c2622">
+          <output id="readerTextColorValue" for="readerTextColor">#1c2622</output>
+          <button class="ghost-button reader-eyedropper" type="button" id="readerTextEyedropperButton">吸管取色</button>
+        </div>
+        <div class="reader-theme-color">
+          <label for="readerBackgroundColor">自定义背景颜色</label>
+          <input type="color" id="readerBackgroundColor" value="#f7f8f7">
+          <output id="readerBackgroundColorValue" for="readerBackgroundColor">#f7f8f7</output>
+          <button class="ghost-button reader-eyedropper" type="button" id="readerBackgroundEyedropperButton">吸管取色</button>
+        </div>
+      </div>
+      <p class="settings-hint" id="readerEyedropperStatus" role="status" aria-live="polite">点击吸管后在屏幕上取色，按 Esc 取消；若当前 WebView 不支持，仍可用颜色框选择。</p>
+      <div class="field">
+        <div class="button-row">
+          <button class="ghost-button" type="button" id="readerBackgroundPickButton">选择本地背景</button>
+          <button class="ghost-button" type="button" id="readerBackgroundRemoveButton">移除背景图片</button>
+          <input type="file" id="readerBackgroundFile" accept="image/png,image/jpeg,image/webp" aria-label="选择本地背景图片" hidden="">
+        </div>
+        <p class="settings-hint">仅 PNG / JPEG / WebP，最多 1 MiB、4096 × 4096。仅保存在本机，不上传；不支持 SVG 和外部图片链接。图片只用于自定义主题，并叠加浅色或深色底色以便阅读。</p>
+        <p class="settings-hint" id="readerBackgroundStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div class="reader-theme-preview" id="readerThemePreview" aria-label="阅读配色预览">
+        <strong>阅读配色预览</strong>
+        <p>窗外的风轻轻吹过，书页间的故事还在继续。</p>
+      </div>
+      <p class="settings-hint reader-theme-warning" id="readerThemeContrastWarning" role="status" hidden="">文字与背景对比度偏低，建议调整颜色；背景图片也可能影响阅读。</p>
+      <div class="reader-theme-save-row">
+        <span class="settings-hint" id="readerThemeSaveStatus" role="status" aria-live="polite">修改后自动保存</span>
+        <div class="button-row">
+          <button class="ghost-button" type="button" id="readerThemeResetButton">恢复默认主题</button>
+          <button class="ghost-button" type="button" id="readerThemeSaveButton">立即保存</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="reader-image-preview hidden" id="readerImagePreview" aria-hidden="true" aria-modal="true" role="dialog" aria-label="图片预览">
+    <div class="reader-image-preview-toolbar safe-top-chrome" role="toolbar" aria-label="图片缩放工具">
+      <span class="reader-image-toolbar-spacer" aria-hidden="true"></span>
+      <div class="reader-image-preview-controls">
+        <button class="reader-image-tool-button" type="button" id="readerImageZoomOutButton" title="缩小图片" aria-label="缩小图片">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2H5z"></path></svg>
+        </button>
+        <button class="reader-image-tool-button" type="button" id="readerImageResetButton" title="重置缩放" aria-label="重置缩放">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V5h4v2H7v2H5Zm10-4h4v4h-2V7h-2V5ZM5 15h2v2h2v2H5v-4Zm12 0h2v4h-4v-2h2v-2Z"></path></svg>
+        </button>
+        <output class="reader-image-scale-label" id="readerImageScaleLabel" aria-live="polite" aria-label="图片缩放比例">100%</output>
+        <button class="reader-image-tool-button" type="button" id="readerImageZoomInButton" title="放大图片" aria-label="放大图片">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"></path></svg>
+        </button>
+      </div>
+      <button class="reader-image-tool-button reader-image-close-button" type="button" id="readerImageCloseButton" title="关闭图片预览" aria-label="关闭图片预览">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></path></svg>
+      </button>
+    </div>
+    <div class="reader-image-viewport" id="readerImageViewport">
+      <div class="reader-image-canvas" id="readerImageCanvas">
+        <img class="reader-image-preview-image" id="readerImagePreviewImage" alt="预览图片" decoding="async" referrerpolicy="no-referrer" draggable="false">
+      </div>
+      <div class="reader-image-preview-error hidden" id="readerImagePreviewError" role="status">图片加载失败</div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="disguise-overlay hidden" id="disguiseOverlay" aria-hidden="true" aria-label="计算器">
+    <div class="disguise-calculator" role="group" aria-label="计算器">
+      <div class="disguise-display" id="disguiseDisplay" aria-live="polite">0</div>
+      <div class="disguise-keys" id="disguiseKeys">
+        <button type="button" data-key="C">C</button>
+        <button type="button" data-key="back">⌫</button>
+        <button type="button" data-key="%">%</button>
+        <button type="button" data-key="/">÷</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <button type="button" data-key="*">×</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="-">−</button>
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="+">+</button>
+        <button type="button" data-key="0">0</button>
+        <button type="button" data-key=".">.</button>
+        <button type="button" data-key="=">=</button>
+      </div>
+    </div>
+  </div>
+  <div class="busy-overlay hidden" id="busyOverlay" aria-hidden="true">
+    <div class="busy-card panel-shell" role="status" aria-live="polite">
+      <span class="busy-spinner" aria-hidden="true"></span>
+      <span class="busy-message" id="busyMessage">正在处理，请稍候...</span>
+    </div>
+  </div>
+
+  <div class="dialog-overlay hidden" id="dialogOverlay" aria-hidden="true">
+    <div class="dialog-card panel-shell" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogMessage">
+      <div class="dialog-body">
+        <div class="dialog-title" id="dialogTitle">确认操作</div>
+        <div class="dialog-message" id="dialogMessage">确定要继续吗？</div>
+      </div>
+      <div class="dialog-actions">
+        <button class="ghost-button" type="button" id="dialogCancelButton">取消</button>
+        <button class="danger-button hidden" type="button" id="dialogAltButton">全部清空</button>
+        <button class="accent-button" type="button" id="dialogConfirmButton">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-overlay hidden" id="bookCleanupOverlay" aria-hidden="true">
+    <div class="dialog-card panel-shell book-cleanup-dialog" role="dialog" aria-modal="true" aria-labelledby="bookCleanupTitle" aria-describedby="bookCleanupDescription">
+      <div class="dialog-body">
+        <div class="dialog-title" id="bookCleanupTitle">清理本书</div>
+        <div class="dialog-message" id="bookCleanupDescription">请选择要清理的内容。默认不会删除任何内容。</div>
+      </div>
+      <div class="cleanup-options" role="group" aria-label="清理项目">
+        <label class="cleanup-option" for="cleanupTemporaryCache">
+          <input type="checkbox" id="cleanupTemporaryCache">
+          <span class="cleanup-option-copy">
+            <strong>清除临时缓存</strong>
+            <span>清理本次运行中临时保存的书籍信息、目录和章节内容。重启应用也会自动清理，不会删除已经下载的正文。</span>
+          </span>
+        </label>
+        <label class="cleanup-option" id="cleanupOfflineOption" for="cleanupOfflineContent">
+          <input type="checkbox" id="cleanupOfflineContent">
+          <span class="cleanup-option-copy">
+            <strong>删除离线正文</strong>
+            <span>删除磁盘上的离线书库；本地书架、官方书架、阅读进度、阅读时长和导出文件均保留。</span>
+            <span class="cleanup-option-status hidden" id="cleanupOfflineAvailability">当前没有离线内容</span>
+          </span>
+        </label>
+        <label class="cleanup-option disabled" id="cleanupAudioOption" for="cleanupDownloadedAudio" aria-disabled="true">
+          <input type="checkbox" id="cleanupDownloadedAudio" disabled="">
+          <span class="cleanup-option-copy">
+            <strong>删除下载的有声书音频</strong>
+            <span>删除听书面板“下载音频”保存的音频文件（各音色都删），书的音频文件夹空了也一起删；TXT/EPUB 导出文件、离线正文和阅读进度均保留。</span>
+            <span class="cleanup-option-status" id="cleanupAudioAvailability">正在查找下载的音频...</span>
+          </span>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button class="ghost-button" type="button" id="bookCleanupCancelButton">取消</button>
+        <button class="danger-button" type="button" id="bookCleanupExecuteButton" disabled="">执行清理</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-overlay hidden" id="bookCommentsOverlay" aria-hidden="true">
+    <div class="dialog-card panel-shell book-comments-dialog" role="dialog" aria-modal="true" aria-labelledby="bookCommentsTitle">
+      <div class="book-comments-header">
+        <div class="dialog-body">
+          <div class="dialog-title" id="bookCommentsTitle">书评</div>
+          <div class="book-comments-score" id="bookCommentsScore">暂无评分</div>
+        </div>
+        <button class="ghost-button" type="button" id="bookCommentsCloseButton">关闭</button>
+      </div>
+      <div class="format-toggle book-comments-sort" id="bookCommentsSort" role="tablist" aria-label="书评排序">
+        <button class="format-toggle-button active" type="button" data-comment-sort="hot" role="tab" aria-selected="true">热门</button>
+        <button class="format-toggle-button" type="button" data-comment-sort="latest" role="tab" aria-selected="false">最新</button>
+      </div>
+      <div class="comment-filter-row">
+        <input class="text-input comment-filter-input" type="text" id="bookCommentsFilterInput" data-i18n-placeholder="按用户或内容筛选" placeholder="按用户或内容筛选" autocomplete="off">
+        <button class="ghost-button hidden" type="button" id="bookCommentsFilterClear">清除筛选</button>
+      </div>
+      <div class="book-comments-list" id="bookCommentsList" aria-live="polite"></div>
+      <div class="book-comments-footer">
+        <span class="book-comments-status" id="bookCommentsStatus"></span>
+        <button class="ghost-button hidden" type="button" id="bookCommentsLoadMoreButton">加载更多</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-overlay hidden" id="paragraphCommentsOverlay" aria-hidden="true">
+    <div class="dialog-card panel-shell book-comments-dialog para-comments-dialog" role="dialog" aria-modal="true" aria-labelledby="paragraphCommentsTitle">
+      <div class="book-comments-header">
+        <div class="dialog-body">
+          <div class="dialog-title" id="paragraphCommentsTitle">段评</div>
+          <div class="book-comments-score" id="paragraphCommentsSubtitle"></div>
+        </div>
+        <button class="ghost-button" type="button" id="paragraphCommentsCloseButton">关闭</button>
+      </div>
+      <div class="para-comments-toolbar">
+        <div class="format-toggle book-comments-sort" id="paragraphCommentsSort" role="tablist" aria-label="段评排序">
+          <button class="format-toggle-button active" type="button" data-para-sort="hot" role="tab" aria-selected="true">热门</button>
+          <button class="format-toggle-button" type="button" data-para-sort="latest" role="tab" aria-selected="false">最新</button>
+        </div>
+        <span class="para-filter-chip hidden" id="paragraphCommentsFilterChip">
+          <span id="paragraphCommentsFilterText"></span>
+          <button class="para-filter-clear" type="button" id="paragraphCommentsFilterClear" aria-label="返回本章概览">×</button>
+        </span>
+        <input class="text-input comment-filter-input" type="text" id="paragraphCommentsFilterInput" data-i18n-placeholder="按用户或内容筛选" placeholder="按用户或内容筛选" autocomplete="off">
+      </div>
+      <div class="settings-hint">点击正文中的评论气泡可按段落筛选；本章概览列出各段评论数量。选择段落查看评论，点击“定位原文”返回正文。</div>
+      <div class="para-comments-quote hidden" id="paragraphCommentsQuote"></div>
+      <div class="book-comments-list" id="paragraphCommentsList" aria-live="polite"></div>
+      <div class="book-comments-footer">
+        <span class="book-comments-status" id="paragraphCommentsStatus"></span>
+        <button class="ghost-button hidden" type="button" id="paragraphCommentsLoadMoreButton">加载更多</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-overlay hidden" id="updateChoiceOverlay" aria-hidden="true">
+    <div class="dialog-card panel-shell update-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="updateChoiceTitle" aria-describedby="updateChoiceSummary updateChoiceDescription">
+      <div class="dialog-body">
+        <div class="dialog-title" id="updateChoiceTitle">更新选项</div>
+        <div class="dialog-message" id="updateChoiceSummary">发现新版本。</div>
+        <div class="update-package-kind" id="updatePackageKind">当前版本形态：手动更新</div>
+        <div class="update-choice-description" id="updateChoiceDescription">请选择自动更新或打开发布页手动下载。</div>
+        <div class="update-choice-progress hidden" id="updateChoiceProgress">
+          <div class="update-choice-progress-text" id="updateChoiceProgressText">正在准备更新</div>
+          <div class="update-progress"><div class="update-progress-bar" id="updateChoiceProgressBar"></div></div>
+        </div>
+        <div class="update-choice-note hidden" id="updateChoiceNote">
+          <div class="update-choice-note-title" id="updateChoiceNoteTitle">本次更新</div>
+          <div class="release-notes" id="updateChoiceNoteBody" tabindex="0" data-no-i18n=""></div>
+        </div>
+      </div>
+      <div class="dialog-actions update-choice-actions">
+        <button class="ghost-button" type="button" id="updateChoiceCancelButton">取消</button>
+        <button class="ghost-button" type="button" id="updateChoiceManualButton">手动下载</button>
+        <button class="accent-button" type="button" id="updateChoiceAutoButton">自动更新</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-overlay hidden" id="directoryPickerOverlay" aria-hidden="true">
+    <div class="dialog-card panel-shell directory-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="directoryPickerTitle">
+      <div class="dialog-body">
+        <div class="dialog-title" id="directoryPickerTitle">选择保存目录</div>
+        <div class="directory-current" id="directoryPickerCurrent">正在读取目录...</div>
+      </div>
+      <div class="directory-roots" id="directoryPickerRoots"></div>
+      <div class="directory-list" id="directoryPickerList"></div>
+      <div class="dialog-actions">
+        <button class="ghost-button" type="button" id="directoryPickerParentButton">上一级</button>
+        <button class="ghost-button" type="button" id="directoryPickerCancelButton">取消</button>
+        <button class="accent-button" type="button" id="directoryPickerSelectButton">选择当前目录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 短剧在线播放器 -->
+  <div class="player-overlay hidden" id="playerOverlay" aria-hidden="true" aria-modal="true" role="dialog" aria-label="短剧播放器">
+    <div class="player-shell">
+      <header class="player-header safe-top-chrome">
+        <button class="player-icon-button player-close" type="button" id="playerCloseButton" aria-label="退出播放">
+          <span aria-hidden="true">←</span><span class="player-button-text">返回</span>
+        </button>
+        <div class="player-head-titles">
+          <div class="player-drama-title" id="playerDramaTitle">短剧</div>
+          <div class="player-episode-title" id="playerEpisodeTitle">选集后开始播放</div>
+        </div>
+        <div class="player-head-actions">
+          <label class="player-select-wrap">
+            <span class="player-select-label">选集</span>
+            <select class="player-select" id="playerEpisodeSelect" aria-label="选择剧集"></select>
+          </label>
+          <label class="player-toggle" title="播完自动下一集">
+            <input type="checkbox" id="playerAutoplayNext" checked="">
+            <span>连播</span>
+          </label>
+          <button class="player-icon-button" type="button" id="playerDownloadButton">下载本集</button>
+        </div>
+      </header>
+      <main class="player-stage" id="playerStage">
+        <video class="player-video hidden" id="playerVideo" playsinline="" controls="" preload="metadata"></video>
+        <div class="player-hint" id="playerHint">选择剧集开始播放</div>
+        <div class="player-loading hidden" id="playerLoading"><span class="player-spinner" aria-hidden="true"></span><span id="playerLoadingText">正在获取播放地址…</span></div>
+        <div class="player-error hidden" id="playerError">
+          <div class="player-error-title" id="playerErrorTitle">无法播放</div>
+          <div class="player-error-text" id="playerErrorText"></div>
+          <div class="player-error-actions">
+            <button class="player-icon-button" type="button" id="playerRetryButton">重试</button>
+            <button class="player-icon-button" type="button" id="playerErrorDownloadButton">下载本集</button>
+          </div>
+        </div>
+      </main>
+      <footer class="player-footer">
+        <button class="player-icon-button" type="button" id="playerPrevButton">上一集</button>
+        <div class="player-footer-progress">
+          <span id="playerPositionLabel">— / —</span>
+          <span class="player-source-label" id="playerSourceLabel"></span>
+        </div>
+        <div class="player-footer-actions">
+          <button class="player-icon-button" type="button" id="playerNextButton">下一集</button>
+          <button class="player-icon-button player-orientation-button hidden" type="button" id="playerOrientationButton" aria-pressed="false" aria-label="切换到横屏全屏播放" title="切换到横屏全屏播放" hidden="">
+            <svg class="player-orientation-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M3.5 13.5a8.5 8.5 0 0 0 6 6.6M20.5 10.5a8.5 8.5 0 0 0-6-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><path d="M8.6 18.6l1 1.6-1.8.6M15.4 5.4l-1-1.6 1.8-.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span class="player-orientation-text" id="playerOrientationLabel">横屏</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 漫画在线阅读器 -->
+  <div class="comic-reader hidden" id="comicReader" aria-hidden="true" aria-modal="true" role="dialog" aria-label="漫画阅读器">
+    <div class="comic-reader-shell">
+      <header class="comic-reader-header safe-top-chrome">
+        <button class="player-icon-button player-close" type="button" id="comicReaderCloseButton" aria-label="退出阅读">
+          <span aria-hidden="true">←</span><span class="player-button-text">返回</span>
+        </button>
+        <div class="player-head-titles">
+          <div class="player-drama-title" id="comicReaderTitle">漫画</div>
+          <div class="player-episode-title" id="comicReaderChapter">选择章节开始阅读</div>
+        </div>
+        <div class="player-head-actions">
+          <select class="player-select" id="comicReaderChapterSelect" aria-label="选择章节"></select>
+          <button class="player-icon-button" type="button" id="comicReaderModeButton" aria-pressed="false">单页</button>
+        </div>
+      </header>
+      <main class="comic-reader-stage" id="comicReaderStage" tabindex="-1">
+        <div class="comic-reader-pages comic-reader-strip" id="comicReaderPrevStrip"></div>
+        <div class="comic-reader-pages" id="comicReaderPages"></div>
+        <div class="comic-reader-pages comic-reader-strip" id="comicReaderNextStrip"></div>
+        <div class="comic-reader-hint" id="comicReaderHint">正在加载章节图片…</div>
+        <button class="comic-page-nav prev hidden" type="button" id="comicPagePrevButton" aria-label="上一页">‹</button>
+        <button class="comic-page-nav next hidden" type="button" id="comicPageNextButton" aria-label="下一页">›</button>
+      </main>
+      <div class="comic-immersive-progress hidden" id="comicReaderImmersiveProgress" aria-hidden="true"></div>
+      <footer class="comic-reader-footer">
+        <button class="player-icon-button" type="button" id="comicReaderPrevButton">上一话</button>
+        <div class="player-footer-progress"><span id="comicReaderPageLabel">— / —</span><button class="player-icon-button comic-zoom-button" type="button" id="comicReaderZoomButton" aria-label="放大当前页" title="放大当前页（也可以双击画面或双指张开）">放大</button></div>
+        <button class="player-icon-button" type="button" id="comicReaderNextButton">下一话</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Issue #362: plain ES5, runs before the deferred app scripts. -->
+  <script src="./compat.js"></script>
+  <script src="./i18n.js" defer=""></script>
+  <script src="./view_model.js" defer=""></script>
+  <script src="./reader_theme.js" defer=""></script>
+  <script src="./app_appearance.js" defer=""></script>
+  <script src="./comment_emoji.js" defer=""></script>
+  <script src="./comment_style.js" defer=""></script>
+  <script src="./settings_search.js" defer=""></script>
+  <script src="./whats_new.js" defer=""></script>
+  <script src="./discover.js" defer=""></script>
+  <script src="./release_notes.js" defer=""></script>
+  <script src="./app.js" defer=""></script>
+  <script src="./drama_player_gestures.js" defer=""></script>
+  <script src="./drama_danmaku.js" defer=""></script>
+  <script src="./drama_player_panels.js" defer=""></script>
+  <script src="./drama_video_check.js" defer=""></script>
+  <script src="./drama_hevc_fallback.js" defer=""></script>
+  <script src="./drama_stream.js" defer=""></script>
+  <script src="./media.js" defer=""></script>
+  <script src="./listen.js" defer=""></script>
+  <script src="./search_history.js" defer=""></script>
+  <script src="./backup.js" defer=""></script>
+  <script src="./webdav.js" defer=""></script>
+  <script src="./boss_key.js" defer=""></script>
+  <script src="./reader_prefs.js" defer=""></script>
+  <script src="./reader_replace.js" defer=""></script>
+  <script src="./reader_ui.js" defer=""></script>
+  <script src="./reader_device.js" defer=""></script>
+  <script src="./range_guard.js" defer=""></script>
+  <script src="./reader_stats.js" defer=""></script>
+  <script src="./official.js" defer=""></script>
+  <script src="./official_extras.js" defer=""></script>
+  <script src="./official_more.js" defer=""></script>
+  <script src="./official_tail.js" defer=""></script>
+  <script src="./official_sync.js" defer=""></script>
+  <script src="./drama_queue.js" defer=""></script>
+  <script src="./ui_tidy.js" defer=""></script>
+  <script src="./heic_wasm.js" defer=""></script>
+  <script src="./reader_mobile.js" defer=""></script>
+
+
+</body></html>

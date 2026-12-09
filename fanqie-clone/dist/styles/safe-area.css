@@ -1,0 +1,35 @@
+/* ==================================================================
+   全屏页顶栏：状态栏安全区（统一方案）
+   ------------------------------------------------------------------
+   小说阅读器、漫画阅读器、短剧播放器、图片预览这类盖住整个窗口的页面，
+   顶栏都要躲开两样东西：
+   - 系统安全区：iOS 刘海 / 灵动岛、Android 刘海屏 / 挖孔屏，
+     由 env(safe-area-inset-top) 经 --safe-area-top 给出；
+   - Android 应用内状态条 .mobile-system-bar：固定在顶部、z-index 300，
+     比这些全屏页（200 / 220）高，高度是 --safe-area-top 加
+     --mobile-system-bar-height（28px；关掉沉浸或隐藏状态栏时为 0）。
+   以前每个页面各写一遍 padding-top，漫画和短剧漏了状态条那 28px，
+   返回按钮被压住一半（小说阅读器在 dea9d19 单独修过）。
+
+   用法：全屏页的顶栏加 class="safe-top-chrome"，需要别的留白时只改
+   --chrome-top-gap（默认 8px），不要再自己写 padding-top。
+   tests/test_fullscreen_safe_area.js 会检查全屏页的返回按钮都在这样的
+   顶栏里，以及没有别的规则绕开这个变量。
+   ================================================================== */
+
+body {
+  --chrome-top-inset: var(--safe-area-top, 0px);
+}
+
+/* 这里引用的 --mobile-system-bar-height 是 body 上的值，所以
+   body:not(.immersive-system-bars) / body.hide-status-bar 把它归零时，
+   这个总高度也跟着归零，和状态条本身是否显示保持一致。 */
+body.android-shell {
+  --chrome-top-inset: calc(var(--safe-area-top, 0px) + var(--mobile-system-bar-height, 0px));
+}
+
+/* !important：密度预设、窄屏规则、平台皮肤都曾用更具体的 padding
+   盖掉过顶栏的上边距（#354、dea9d19），这一条必须最后生效。 */
+.safe-top-chrome {
+  padding-top: calc(var(--chrome-top-gap, 8px) + var(--chrome-top-inset)) !important;
+}

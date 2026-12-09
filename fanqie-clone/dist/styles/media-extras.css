@@ -1,0 +1,379 @@
+/* 短剧播放器的补充样式（手势、弹幕、剧内面板）。 */
+
+/* ---------- 播放器手势 ---------- */
+.player-stage .player-video {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.player-gesture-hud {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.player-gesture-hud.hidden {
+  display: none;
+}
+
+.player-lock-button {
+  position: absolute;
+  top: 50%;
+  left: calc(12px + var(--safe-area-left, 0px));
+  z-index: 7;
+  display: none;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.player-overlay.is-immersive .player-lock-button,
+.player-overlay.player-locked .player-lock-button {
+  display: block;
+}
+
+/* 手势关着时不显示锁屏按钮。 */
+.player-overlay .player-lock-button.hidden {
+  display: none;
+}
+
+.player-overlay.player-locked .player-header,
+.player-overlay.player-locked .player-footer,
+.player-overlay.player-locked .player-side-panel {
+  display: none !important;
+}
+
+.player-rate-button {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 短剧弹幕 ---------- */
+.player-danmaku-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  height: 62%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.player-danmaku-layer.hidden {
+  display: none;
+}
+
+.danmaku-item {
+  position: absolute;
+  left: 100%;
+  white-space: nowrap;
+  color: #fff;
+  font-size: 17px;
+  line-height: 26px;
+  text-shadow: 0 0 2px #000, 0 1px 2px rgba(0, 0, 0, 0.9);
+  will-change: transform;
+  animation-name: fanqie-danmaku-scroll;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.danmaku-item.is-role {
+  color: #ffd76a;
+}
+
+/* 实验性点赞打开时，弹幕可以点（只有弹幕本身接收点击，空白处照常点到视频）。 */
+.player-danmaku-layer.is-likable .danmaku-item {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.danmaku-item.is-liked::after {
+  content: " ♥";
+  color: #ff5a7a;
+}
+
+.player-danmaku-panel .danmaku-like-row.hidden {
+  display: none;
+}
+
+.player-danmaku-panel .danmaku-like-hint {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.player-danmaku-layer.is-paused .danmaku-item {
+  animation-play-state: paused;
+}
+
+@keyframes fanqie-danmaku-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--danmaku-distance, -200vw));
+  }
+}
+
+.player-danmaku-toggle.active {
+  color: var(--accent, #ff7a45);
+}
+
+.player-danmaku-panel {
+  position: absolute;
+  right: calc(12px + var(--safe-area-right, 0px));
+  bottom: calc(64px + var(--safe-area-bottom, 0px));
+  z-index: 8;
+  display: grid;
+  gap: 10px;
+  min-width: 220px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(20, 20, 20, 0.92);
+  color: #fff;
+  font-size: 14px;
+}
+
+.player-danmaku-panel.hidden {
+  display: none;
+}
+
+.player-danmaku-panel .danmaku-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .danmaku-item {
+    animation-duration: 12s !important;
+  }
+}
+
+/* ---------- 剧内评论 / 同系列侧栏 ---------- */
+.player-side-panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  height: 62%;
+  padding-bottom: var(--safe-area-bottom, 0px);
+  border-radius: 16px 16px 0 0;
+  background: rgba(22, 22, 24, 0.97);
+  color: #f2f2f2;
+}
+
+.player-side-panel.hidden {
+  display: none;
+}
+
+@media (min-width: 900px), (orientation: landscape) and (max-height: 600px) {
+  .player-side-panel {
+    top: 0;
+    left: auto;
+    width: min(380px, 92vw);
+    height: auto;
+    border-radius: 0;
+    padding-top: var(--safe-area-top, 0px);
+    padding-right: var(--safe-area-right, 0px);
+  }
+}
+
+.player-side-head,
+.player-side-sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 6px;
+}
+
+.player-side-auto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 0;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.player-side-sort {
+  justify-content: flex-start;
+  padding-top: 0;
+}
+
+.player-side-sort.hidden {
+  display: none;
+}
+
+.player-side-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.player-side-tabs button,
+.player-side-sort button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.player-side-tabs button.active,
+.player-side-sort button.active {
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 1;
+}
+
+.player-side-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 12px 12px;
+  overscroll-behavior: contain;
+}
+
+.player-side-more {
+  margin: 0 12px 12px;
+}
+
+.player-side-more.hidden {
+  display: none;
+}
+
+.player-panel-comment {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.player-panel-avatar {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  text-align: center;
+  line-height: 32px;
+}
+
+.player-panel-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.player-panel-comment-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.player-panel-comment-name,
+.player-panel-comment-foot {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.player-panel-comment-text {
+  margin: 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.player-panel-comment-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.player-panel-comment-images img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+
+.player-related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+}
+
+.player-related-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-related-card.is-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.player-related-cover {
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.player-related-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.player-related-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.player-related-meta {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.player-comments-button.active,
+.player-related-button.active {
+  color: var(--accent, #ff7a45);
+}

@@ -1,0 +1,13 @@
+# build outputs
+**/target/
+fanqie-clone/src-tauri/gen/
+fanqie-clone/ios-build/
+fanqie-clone/Payload/
+fanqie-clone/*.ipa
+
+# deps
+fanqie-clone/node_modules/
+
+# local noise
+*.log
+*.raw

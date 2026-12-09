@@ -1,0 +1,307 @@
+/* UI refresh · detail
+   书籍详情页：封面、标题、元信息、下载表单、操作按钮、章节范围。选择器范围：.discover-detail-panel、#bookDetailPanel、.detail-*、.chapter-range-*。
+   只使用 refresh/foundation.css 中的 --ds-* 设计令牌；不得修改其他文件负责的选择器。 */
+
+/* 一本书的原名 / 又名（番茄书名封面实验、搜索别名、短书名）。 */
+.title-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.title-variants.compact {
+  overflow: hidden;
+  max-height: 3em;
+}
+
+.title-variant {
+  display: inline-flex;
+  min-width: 0;
+  gap: 4px;
+}
+
+.title-variant-label {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 17px;
+}
+
+/* Issue #492：书名旁的「番茄原创」小标。 */
+.fanqie-original-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--accent, currentColor);
+  border-radius: 999px;
+  color: var(--accent, inherit);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.title-variant-names {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title-variant-hit {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--m3-primary-container, rgba(255, 196, 0, 0.3));
+  color: var(--m3-on-primary-container, inherit);
+}
+
+.title-variants-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md, 10px);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.title-variants-note .alt-cover {
+  flex: none;
+  width: 48px;
+  margin: 0;
+  text-align: center;
+}
+
+.title-variants-note .alt-cover img {
+  display: block;
+  width: 48px;
+  height: 66px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+  object-fit: cover;
+}
+
+.title-variants-note .alt-cover figcaption {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.title-variants-hint {
+  min-width: 0;
+}
+
+/* 参考官方 App：搜索结果第二行放评分和在读人数，详情页显示标签和最新章节。 */
+.result-popularity {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.result-popularity .book-meta-part:first-child {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.result-meta .book-meta-part,
+.result-popularity .book-meta-part {
+  overflow-wrap: anywhere;
+}
+
+.meta-chip.score-chip {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.detail-latest {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.detail-latest-label {
+  flex: none;
+  color: var(--text-2, inherit);
+  font-weight: 600;
+}
+
+.detail-latest-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2, inherit);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-latest-time {
+  flex: none;
+}
+
+/* 审查：详情页按钮分主次。阅读为主、下载为次，其余收进「更多」；
+   操作栏贴在底部，滚到哪里都看得到，首屏就能点到。 */
+/* Rare download controls stay one tap away without competing with the book's reading actions. */
+.detail-download-options {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ds-border, var(--line));
+  border-radius: var(--ds-radius-md, var(--radius-md, 10px));
+  background: var(--ds-surface-panel, var(--panel));
+}
+
+.detail-download-options-summary {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.detail-download-options-summary::-webkit-details-marker {
+  display: none;
+}
+
+.detail-download-options-label {
+  flex: none;
+  font-weight: 600;
+}
+
+.detail-download-options-meta {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--ds-text-muted, var(--muted));
+  font-size: 12px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.detail-download-options-summary::after {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: '';
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 120ms ease;
+}
+
+.detail-download-options[open] > .detail-download-options-summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.detail-download-options-body {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 12px;
+  border-top: 1px solid var(--ds-border, var(--line));
+}
+
+.detail-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 10px 0 calc(10px + var(--safe-area-bottom, 0px));
+  background: var(--panel-strong, var(--panel, #fff));
+  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+}
+
+.detail-action-bar > button,
+.detail-action-bar > .detail-more-menu > summary {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  white-space: nowrap;
+  justify-content: center;
+}
+
+.detail-action-bar .detail-action-primary {
+  font-weight: 600;
+}
+
+.detail-more-menu {
+  position: relative;
+}
+
+.detail-more-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.detail-more-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.detail-more-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  min-width: 168px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-radius: 12px;
+  background: var(--panel-strong, var(--panel, #fff));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.detail-more-list > button {
+  width: 100%;
+  justify-content: flex-start;
+  border-color: transparent;
+  text-align: left;
+}
+
+.detail-more-list > .detail-more-danger {
+  margin-top: 4px;
+  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  border-radius: 0 0 8px 8px;
+  color: var(--danger-text);
+}
+
+@media (max-width: 480px) {
+  /* Narrow browser and app shells both need enough width for translated action labels. */
+  .detail-action-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-action-bar > .detail-more-menu {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .detail-action-bar > .detail-more-menu > summary {
+    width: 100%;
+    padding-inline: 8px;
+  }
+
+  .detail-action-bar > button {
+    white-space: normal;
+  }
+}

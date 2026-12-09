@@ -1,0 +1,139 @@
+name: ios-ipa
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned-ipa:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: fanqie-clone/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fanqie-clone/src-tauri -> target
+
+      - name: Install npm deps
+        run: cd fanqie-clone && npm ci
+
+      - name: Prepare config (placeholder team; unsigned build ignores it)
+        run: |
+          node -e "const fs=require('fs');const p='fanqie-clone/src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.bundle=c.bundle||{};c.bundle.iOS=c.bundle.iOS||{};if(!c.bundle.iOS.developmentTeam||c.bundle.iOS.developmentTeam.startsWith('TODO'))c.bundle.iOS.developmentTeam='ABCDE12345';fs.writeFileSync(p,JSON.stringify(c,null,2));"
+
+      - name: Init iOS project
+        working-directory: fanqie-clone
+        env:
+          CI: "true"
+        run: npx tauri ios init
+
+      - name: Build app (unsigned)
+        working-directory: fanqie-clone
+        run: |
+          set -euo pipefail
+          PROJ=$(ls src-tauri/gen/apple/*.xcodeproj | head -n1)
+          SCHEME=$(xcodebuild -project "$PROJ" -list -json \
+            | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['project']['schemes'][0])")
+          echo "Project: $PROJ"
+          echo "Scheme:  $SCHEME"
+          xcodebuild \
+            -project "$PROJ" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$PWD/ios-build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: fanqie-clone
+        run: |
+          set -euo pipefail
+          APP=$(find ios-build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n1)
+          test -d "$APP"
+          echo "App: $APP"
+          rm -rf Payload FanqieClone-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry FanqieClone-unsigned.ipa Payload
+          ls -lh FanqieClone-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FanqieClone-unsigned-ipa
+          path: fanqie-clone/FanqieClone-unsigned.ipa
+          if-no-files-found: error
+
+  # Optional signed build (requires repository secrets):
+  #   APPLE_CERT_P12_BASE64, APPLE_CERT_PASSWORD, APPLE_PROVISION_UUID (profile name),
+  #   APPLE_PROVISION_BASE64, APPLE_TEAM_ID, APPLE_KEYCHAIN_PASSWORD
+  # Enable by setting repository variable SIGN_IOS=true.
+  signed-ipa:
+    if: ${{ vars.SIGN_IOS == 'true' }}
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: fanqie-clone/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fanqie-clone/src-tauri -> target
+      - name: Install npm deps
+        run: cd fanqie-clone && npm ci
+      - name: Import signing assets
+        env:
+          CERT_P12: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.APPLE_PROVISION_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/app-signing.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+      - name: Build signed IPA
+        working-directory: fanqie-clone
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          node -e "const fs=require('fs');const p='src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.bundle.iOS=c.bundle.iOS||{};c.bundle.iOS.developmentTeam=process.env.APPLE_TEAM_ID;fs.writeFileSync(p,JSON.stringify(c,null,2));"
+          npx tauri ios init
+          npx tauri ios build --export-method debugging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FanqieClone-signed-ipa
+          path: fanqie-clone/src-tauri/gen/apple/build/arm64/*.ipa
+          if-no-files-found: warn

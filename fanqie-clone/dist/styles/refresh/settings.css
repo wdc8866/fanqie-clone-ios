@@ -1,0 +1,604 @@
+/* UI refresh · settings
+   设置页：.settings-panel、.settings-tabs、.settings-tab、.settings-grid、.settings-card、.about-*。
+   只使用 refresh/foundation.css 中的 --ds-* 设计令牌；不得修改其他文件负责的选择器。
+
+   布局：
+   - 四个分类（下载 / 阅读 / 外观 / 系统）仍由 .settings-tab 切换；宽屏（≥1100px）
+     分类改为左侧竖排的分节导航，右侧是卡片列。
+   - 下载分类拆成四个原生可折叠分组（.settings-fold）：手机、平板和桌面均可通过
+     summary 展开或收起；搜索定位会自动展开命中的分组。
+   - 字号只用 caption / meta / body / title-sm，圆角只用 --ds-radius-*，控件高度只用
+     --ds-control-*；EPUB 行距 / 段间距的下拉框从原生 21px 拉到与输入框同高。 */
+
+/* ---------------------------------------------------------------------------
+   Category tabs
+   ------------------------------------------------------------------------ */
+.settings-tabs {
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-1);
+  border-color: var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-panel);
+}
+
+.settings-panel > .settings-tabs {
+  margin-bottom: var(--ds-space-3);
+}
+
+.settings-tab {
+  min-height: var(--ds-control);
+  padding: 0 var(--ds-space-4);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-body);
+  font-weight: var(--ds-weight-medium);
+  transition: background var(--ds-motion-fast) var(--ds-ease), color var(--ds-motion-fast) var(--ds-ease);
+}
+
+.settings-tab:hover:not(.active) {
+  background: var(--ds-state-hover);
+  color: var(--ds-text);
+}
+
+.settings-tab.active {
+  background: var(--ds-accent-soft);
+  color: var(--ds-on-accent-soft);
+  font-weight: var(--ds-weight-strong);
+}
+
+/* ---------------------------------------------------------------------------
+   Card column
+   ------------------------------------------------------------------------ */
+.settings-grid {
+  gap: var(--ds-gap-stack);
+}
+
+.settings-card {
+  border-color: var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-card);
+}
+
+.settings-card .field {
+  gap: var(--ds-space-2);
+}
+
+/* Card heading: the first label of a card names the whole card. */
+.settings-card-title,
+.settings-card .field > .settings-card-title {
+  color: var(--ds-text);
+  font-size: var(--ds-text-title-sm);
+  font-weight: var(--ds-weight-strong);
+  line-height: var(--ds-leading-tight);
+  letter-spacing: 0;
+}
+
+.settings-card .field > .settings-card-title:not(:only-child) {
+  margin-bottom: var(--ds-space-1);
+}
+
+.settings-card .field-label {
+  font-size: var(--ds-text-meta);
+}
+
+.settings-card .switch-row {
+  gap: var(--ds-space-3);
+  min-height: var(--ds-control-sm);
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-leading-tight);
+}
+
+.settings-card .text-input,
+.settings-card .path-display {
+  min-height: var(--ds-control);
+}
+
+.settings-card .path-picker {
+  gap: var(--ds-space-2);
+}
+
+.settings-card .path-picker > .ghost-button {
+  min-height: var(--ds-control);
+  border-radius: var(--ds-radius-full);
+}
+
+/* The EPUB line-height / paragraph-spacing dropdowns had no field class and
+   rendered as a 21px native control. Same height, outline and corner as the
+   text fields; the caret is drawn with two token-colored gradients. */
+.settings-card select:not(.text-input) {
+  box-sizing: border-box;
+  min-height: var(--ds-control);
+  padding: 0 calc(var(--ds-space-8) + var(--ds-space-1)) 0 var(--ds-space-3);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-sm);
+  background-color: var(--ds-surface-field);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ds-text-muted) 50%),
+    linear-gradient(135deg, var(--ds-text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--ds-space-4) - 5px) 50%,
+    calc(100% - var(--ds-space-4)) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--ds-text);
+  font: inherit;
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-leading-tight);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color var(--ds-motion-fast) var(--ds-ease), box-shadow var(--ds-motion-fast) var(--ds-ease);
+}
+
+.settings-card select:not(.text-input):hover:not(:focus) {
+  border-color: var(--ds-text-muted);
+}
+
+.settings-card select:not(.text-input):focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 1px var(--ds-accent);
+}
+
+.settings-card select:not(.text-input) option {
+  background: var(--ds-surface-raised);
+  color: var(--ds-text);
+}
+
+.about-copy {
+  gap: var(--ds-space-1);
+}
+
+.about-app-title {
+  font-size: var(--ds-text-title-sm);
+  font-weight: var(--ds-weight-strong);
+  line-height: var(--ds-leading-tight);
+}
+
+.settings-save-actions {
+  gap: var(--ds-space-2);
+}
+
+/* Author button layout overrides the browser's built-in [hidden] display. */
+#settingsSaveButton[hidden] {
+  display: none !important;
+}
+
+/* Keep the remaining reset action balanced on narrow settings layouts. */
+#settingsSaveButton[hidden] + #settingsResetDefaultsButton {
+  grid-column: 1 / -1;
+}
+
+/* ---------------------------------------------------------------------------
+   Collapsible groups (download category)
+   ------------------------------------------------------------------------ */
+.settings-fold {
+  display: block;
+  min-width: 0;
+}
+
+.settings-fold-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  min-height: var(--ds-control);
+  margin: calc(-1 * var(--ds-space-1));
+  padding: var(--ds-space-1);
+  border-radius: var(--ds-radius-sm);
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.settings-fold-summary::-webkit-details-marker,
+.settings-fold-summary::marker {
+  display: none;
+  content: "";
+}
+
+.settings-fold-summary:hover {
+  background: var(--ds-state-hover);
+}
+
+.settings-fold-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-0);
+  min-width: 0;
+}
+
+.settings-fold-desc {
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-caption);
+  line-height: var(--ds-leading-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-fold-chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-control-sm);
+  height: var(--ds-control-sm);
+  border-radius: var(--ds-radius-full);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-title);
+  line-height: 1;
+  transition: transform var(--ds-motion) var(--ds-ease);
+}
+
+.settings-fold[open] > .settings-fold-summary .settings-fold-chevron {
+  transform: rotate(180deg);
+}
+
+.settings-fold[open] > .settings-fold-summary .settings-fold-desc {
+  display: none;
+}
+
+.settings-fold-body {
+  display: grid;
+  gap: var(--ds-space-4);
+  min-width: 0;
+  margin-top: var(--ds-space-3);
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-border);
+}
+
+/* Settings folds remain native disclosures at every viewport. */
+
+/* ---------------------------------------------------------------------------
+   Expanded desktop: categories become a vertical section navigation.
+   ------------------------------------------------------------------------ */
+@media (min-width: 1100px) {
+  body:not(.mobile-shell) .settings-panel {
+    display: grid;
+    grid-template-columns: minmax(150px, 184px) minmax(0, 1fr);
+    /* 标题行、设置搜索行，再是分类导航和设置内容。 */
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-content: stretch;
+    column-gap: var(--ds-space-6);
+    row-gap: var(--ds-space-4);
+  }
+
+  body:not(.mobile-shell) .settings-panel > .section-head {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  /* Issue #437：设置搜索框占满一整行。之前它被自动排进左边那一列，把分类导航
+     挤到右边、设置内容又掉到左边窄列，宽窗口里看起来左右反了。 */
+  body:not(.mobile-shell) .settings-panel > .settings-search {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  body:not(.mobile-shell) .settings-panel > .settings-tabs {
+    grid-column: 1;
+    flex-direction: column;
+    align-self: start;
+    margin: 0;
+    overflow: visible;
+  }
+
+  body:not(.mobile-shell) .settings-panel > .settings-tabs > .settings-tab {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  body:not(.mobile-shell) .settings-panel > .settings-grid {
+    grid-column: 2;
+    height: 100%;
+    margin: 0;
+  }
+}
+
+/* Compact webviews can be narrow without carrying the native mobile-shell class
+   (for example Linux/Windows windows resized beside another app). Keep the
+   settings title on its own line and the actions below it instead of squeezing
+   the heading into a vertical two-glyph column. */
+@media (max-width: 980px) {
+  .view-settings .section-head {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--ds-space-2);
+  }
+
+  .view-settings .section-head > :first-child,
+  .view-settings .section-head > .settings-save-actions {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .view-settings .section-head > .settings-save-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    align-items: center;
+  }
+
+  .view-settings .settings-save-actions > .settings-hint {
+    grid-column: 1 / -1;
+  }
+
+  .view-settings .settings-save-actions > .ghost-button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Touch: 44px targets on phones.
+   ------------------------------------------------------------------------ */
+body.mobile-shell .settings-tab,
+body.mobile-shell .settings-fold-summary,
+body.mobile-shell .settings-card select:not(.text-input),
+body.mobile-shell .settings-card .text-input,
+body.mobile-shell .settings-card .path-picker > .ghost-button {
+  min-height: var(--ds-control-touch);
+}
+
+body.mobile-shell .settings-tab {
+  padding: 0 var(--ds-space-3);
+}
+
+body.mobile-shell .settings-card .switch-row {
+  min-height: var(--ds-control-touch);
+}
+
+@media (max-width: 720px) {
+  .settings-tab {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+}
+
+/* #414 WebDAV 云端备份：打开开关后才显示的设置区，状态行一项一行。 */
+.webdav-panel {
+  display: grid;
+  gap: var(--ds-space-3);
+  min-width: 0;
+  margin-top: var(--ds-space-3);
+}
+
+.webdav-panel[hidden] {
+  display: none;
+}
+
+#settingsWebdavStatus {
+  white-space: pre-line;
+}
+
+#settingsWebdavStatus:empty {
+  display: none;
+}
+
+/* 审查：文件名格式的占位符做成可点的小按钮。 */
+.filename-token-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.filename-token {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 999px;
+  background: var(--panel-2, transparent);
+  color: var(--text-1, inherit);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filename-token:hover,
+.filename-token:focus-visible {
+  border-color: var(--accent, currentColor);
+}
+
+/* 设置里的账号区：手机 App 登录收进「高级」。 */
+.account-advanced {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.account-advanced-summary {
+  cursor: pointer;
+  color: var(--text-2, inherit);
+  font-size: 13px;
+}
+
+.webdav-insecure-hint {
+  color: var(--danger-text);
+}
+
+/* Issue #431：段评样式设置。 */
+.comment-style-settings {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.comment-style-preview {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2, rgba(127, 127, 127, 0.08));
+  line-height: 1.8;
+}
+
+.comment-style-filters {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.comment-style-filter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4.5em auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.comment-style-filter .text-input {
+  min-width: 0;
+}
+
+.detail-comment-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.detail-comment-options .field-hint {
+  flex-basis: 100%;
+}
+
+/* 设置搜索。 */
+.settings-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.settings-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.settings-search-clear {
+  flex: 0 0 auto;
+  min-width: 36px;
+  padding: 0 10px;
+}
+
+.settings-search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  /* Wide desktops should not turn a short suggestion list into a full-width slab. */
+  max-width: 720px;
+  max-width: min(100%, 720px);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.25));
+  border-radius: 10px;
+  background: var(--surface, var(--panel, #fff));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.settings-search-result {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.settings-search-result:hover,
+.settings-search-result.active {
+  background: var(--surface-2, rgba(127, 127, 127, 0.12));
+}
+
+.settings-search-result-path,
+.settings-search-empty {
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.settings-search-empty {
+  padding: 8px 10px;
+}
+
+@keyframes settings-search-flash {
+  0%, 60% { box-shadow: 0 0 0 3px var(--accent, #e8590c); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+
+.settings-search-highlight {
+  border-radius: 8px;
+  animation: settings-search-flash 2.4s ease-out;
+}
+
+/* Issue #432：手动补系统栏留白。 */
+.user-inset-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 5.5em);
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+}
+
+/* 存储概览：类别、大小与单项操作在窄屏也保持一行网格。 */
+.storage-summary {
+  color: var(--ds-text-primary);
+  font-size: var(--ds-title-sm);
+  font-weight: 650;
+  margin: 4px 0 10px;
+}
+.storage-category-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.storage-category-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-panel);
+}
+.storage-category-row > div { min-width: 0; display: grid; gap: 2px; }
+.storage-category-row small { color: var(--ds-text-muted); font-size: var(--ds-meta); }
+.storage-category-row strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.storage-category-row .ghost-button { min-height: var(--ds-control-sm); padding: 3px 9px; }
+.storage-category-row .storage-breakdown { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--ds-border); padding-top: 6px; }
+.storage-breakdown > summary { width: fit-content; color: var(--ds-text-muted); font-size: var(--ds-meta); cursor: pointer; }
+.storage-breakdown-list { display: grid; gap: 4px; margin-top: 6px; }
+.storage-breakdown-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-width: 0; }
+.storage-breakdown-item > span { overflow-wrap: anywhere; }
+.storage-breakdown-item small { color: var(--ds-text-muted); font-size: var(--ds-meta); white-space: nowrap; }
+.storage-breakdown-item strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.storage-cache-details {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-panel);
+}
+.storage-cache-details[hidden] { display: none; }
+.storage-cache-details-heading { font-weight: 650; font-variant-numeric: tabular-nums; }
+.storage-cache-directory-list, .storage-cache-types { display: grid; gap: 5px; }
+.storage-cache-directory { min-width: 0; border-top: 1px solid var(--ds-border); padding-top: 6px; }
+.storage-cache-directory > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; cursor: pointer; }
+.storage-cache-directory > summary > span { overflow-wrap: anywhere; }
+.storage-cache-directory > summary > small, .storage-cache-type > small { color: var(--ds-text-muted); font-size: var(--ds-meta); white-space: nowrap; }
+.storage-cache-directory > summary > strong, .storage-cache-type > strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.storage-cache-types { margin: 6px 0 0 10px; }
+.storage-cache-type { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.storage-cache-type > span { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .storage-category-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+  .storage-category-row > strong { justify-self: end; }
+  .storage-category-row .ghost-button { grid-column: auto; justify-self: end; }
+}

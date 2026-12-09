@@ -1,0 +1,8 @@
+/* UI refresh · comments
+   书评 / 段评弹窗与评论列表、发表评论：.book-comments-*、.book-comment-*、.comment-*、.para-*、.reader-para-*。
+   只使用 refresh/foundation.css 中的 --ds-* 设计令牌；不得修改其他文件负责的选择器。 */
+
+/* Issue #408: 评论图片可点击放大 */
+.comment-image[role="button"] {
+  cursor: zoom-in;
+}

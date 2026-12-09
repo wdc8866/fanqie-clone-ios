@@ -1,0 +1,89 @@
+/* ===========================================================================
+   Tidy layer (2026-11) — 少字、对齐、一致。
+
+   在 calm.css 统一形状和配色的基础上，再管三件事：
+   - 长说明默认折成一行（ui_tidy.js 给超过一行的 .settings-hint 加 .ds-fold-hint），
+     点一下展开；警告、状态和空状态不折。
+   - 设置卡片里的标题、分组标题、说明、按钮行用同一套间距和字号。
+   - 按钮行、弹窗底栏、空状态左右对称。
+   只改样式和已有选择器，删掉这个文件（和 style.css 里的 @import）即可回到原样。
+   ======================================================================== */
+
+/* ---------------------------------------------------------------------------
+   长说明：一行 + 箭头，点开看全文
+   ------------------------------------------------------------------------ */
+.settings-hint.ds-fold-hint {
+  position: relative;
+  overflow: hidden;
+  padding-right: 20px;
+  border-radius: var(--ds-radius-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.settings-hint.ds-fold-hint::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--ds-leading-body, 1.55) * 0.5em - 5px);
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.75;
+  transform: rotate(45deg);
+  transition: transform var(--ds-motion-fast, 120ms) var(--ds-ease, ease);
+}
+
+.settings-hint.ds-fold-hint.is-open {
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.settings-hint.ds-fold-hint.is-open::after {
+  top: calc(var(--ds-leading-body, 1.55) * 0.5em - 2px);
+  transform: rotate(-135deg);
+}
+
+.settings-hint.ds-fold-hint:hover {
+  color: var(--ds-text-muted);
+}
+
+.settings-hint.ds-fold-hint:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   设置 → 阅读 → 阅读器：卡片里的子分组（reader_ui.js 的 .rx-fold）
+   和“下载”的折叠分组同一套 summary，只是低一级：14px 中粗，分组之间一条细线。
+   ------------------------------------------------------------------------ */
+.rx-fold .settings-fold-title {
+  color: var(--ds-text);
+  font-size: var(--ds-text-body);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-tight);
+}
+
+.rx-settings > .rx-fold,
+.rx-settings > [data-rx-section] {
+  padding-top: var(--ds-space-2);
+  border-top: 1px solid var(--ds-border);
+}
+
+.rx-settings > .settings-card-title + .rx-fold {
+  margin-top: var(--ds-space-1);
+}
+
+.rx-fold > .settings-fold-body {
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-2);
+  padding-top: var(--ds-space-2);
+  border-top: 0;
+}
+
+.rx-settings > .settings-actions {
+  margin-top: var(--ds-space-1);
+}

@@ -1,0 +1,263 @@
+/* UI refresh · macos
+   macOS 平台布局层：body.platform-macos。左侧红黄绿交通灯、居中/左对齐标题、侧栏半透明质感、PingFang SC / SF。
+   只使用 refresh/foundation.css 中的 --ds-* 设计令牌；不得修改其他文件负责的选择器。
+
+   Tauri 桌面窗口 decorations=false，标题栏与窗口按钮都由页面绘制，所以这里
+   按 macOS 习惯把按钮画成左上角 12px 交通灯（关闭 / 最小化 / 缩放），并为它
+   们在标题栏左侧留出固定空位。交通灯颜色是系统规定色，属于 README 允许的例外。 */
+
+body.platform-macos {
+  /* San Francisco + 苹方：中英文都走系统字体，与原生 App 一致。 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --ds-font-sans: var(--font-sans);
+  /* macOS 统一标题栏 + 工具栏高度约 52px。 */
+  --ds-titlebar-h: 52px;
+  --mac-traffic-size: 12px;
+  --mac-traffic-gap: 8px;
+  --mac-traffic-inset: 20px;
+  /* 三个灯 + 间距 + 左右留白，标题栏内容从这里之后开始。 */
+  --mac-traffic-reserve: calc(var(--mac-traffic-inset) * 2 + var(--mac-traffic-size) * 3 + var(--mac-traffic-gap) * 2 - 4px);
+  /* macOS 焦点环：强调色的柔和外发光，约 3.5px。 */
+  --ds-focus-ring: 0 0 0 3px var(--ds-accent); /* 旧 WebKit 兜底，见下方 @supports */
+  font-family: var(--font-sans);
+  letter-spacing: -0.003em;
+}
+
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  body.platform-macos {
+    --ds-focus-ring: 0 0 0 3.5px color-mix(in srgb, var(--ds-accent) 45%, transparent);
+  }
+}
+
+/* ---- 标题栏：交通灯固定在左上角，品牌与状态右移让位 ---------------- */
+body.platform-macos.desktop-shell .app-shell > .topbar {
+  position: relative;
+}
+
+:root[data-app-density] body.platform-macos.desktop-shell .app-shell > .topbar {
+  /* 右侧不再有窗口按钮，内容与窗口右缘保持常规留白。 */
+  margin-right: 0;
+  padding-left: var(--mac-traffic-reserve);
+  padding-right: 0;
+}
+
+body.platform-macos.desktop-shell .topbar .window-controls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: var(--ds-titlebar-h);
+  margin: 0;
+  padding: 0 var(--mac-traffic-inset);
+  align-items: center;
+}
+
+/* 阅读器标题栏同样把交通灯放到左边。 */
+body.platform-macos.desktop-shell .reader-header {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+body.platform-macos.desktop-shell .reader-header > .reader-header-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+body.platform-macos.desktop-shell .reader-window-controls {
+  grid-column: 1;
+  grid-row: 1;
+  justify-content: flex-start;
+  padding-right: var(--ds-space-2);
+}
+
+/* ---- 交通灯 ---------------------------------------------------------- */
+body.platform-macos.desktop-shell .window-controls {
+  display: inline-flex;
+  gap: var(--mac-traffic-gap);
+}
+
+body.platform-macos.desktop-shell .window-control {
+  flex: 0 0 auto;
+  width: var(--mac-traffic-size);
+  height: var(--mac-traffic-size);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  border-radius: var(--ds-radius-full);
+  color: rgba(0, 0, 0, 0.55);
+  cursor: default;
+  box-shadow: none;
+  transition: filter var(--ds-motion-fast) var(--ds-ease);
+}
+
+/* 交通灯保持 12px 外观，伪元素把点击范围竖向扩到 32px（桌面下限）。
+   横向只能扩到相邻灯的中线，互不重叠：两端的关闭 / 缩放向外侧多扩，达到
+   32×32；中间的最小化受 macOS 规定的 8px 灯距限制，是 20×32（系统规范例外）。
+   用居中 + translate 定位而不是 inset：按钮有 0.5px 描边，inset 以内边距盒为
+   基准，会随描边在 1x / 2x 下各差半个到一个像素。 */
+body.platform-macos.desktop-shell .window-control {
+  position: relative;
+}
+
+body.platform-macos.desktop-shell .window-control::before {
+  /* 两端的灯向外偏移的距离：(32 - 12 - 8) / 2 = 6px。 */
+  --mac-hit-shift: calc((var(--ds-control-sm) - var(--mac-traffic-size) - var(--mac-traffic-gap)) / 2);
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--mac-traffic-size) + var(--mac-traffic-gap));
+  height: var(--ds-control-sm);
+  transform: translate(-50%, -50%);
+}
+
+body.platform-macos.desktop-shell .window-control-close::before {
+  width: var(--ds-control-sm);
+  transform: translate(calc(-50% - var(--mac-hit-shift)), -50%);
+}
+
+body.platform-macos.desktop-shell :is(#windowMaximizeButton, #readerWindowMaximizeButton)::before {
+  width: var(--ds-control-sm);
+  transform: translate(calc(-50% + var(--mac-hit-shift)), -50%);
+}
+
+/* 系统顺序：关闭、最小化、缩放（DOM 顺序是最小化、最大化、关闭）。
+   悬停不换底色（覆盖 shell.css 的通用灰底与 Windows 红）。 */
+body.platform-macos.desktop-shell .window-control-close,
+body.platform-macos.desktop-shell .window-control-close:hover {
+  order: -1;
+  background: #ff5f57;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+body.platform-macos.desktop-shell :is(#windowMinimizeButton, #readerWindowMinimizeButton),
+body.platform-macos.desktop-shell :is(#windowMinimizeButton, #readerWindowMinimizeButton):hover {
+  background: #febc2e;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+body.platform-macos.desktop-shell :is(#windowMaximizeButton, #readerWindowMaximizeButton),
+body.platform-macos.desktop-shell :is(#windowMaximizeButton, #readerWindowMaximizeButton):hover {
+  background: #28c840;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+body.platform-macos.desktop-shell .window-control:active {
+  filter: brightness(0.82);
+}
+
+/* 符号只在整组悬停或键盘聚焦时显出，与系统一致。 */
+body.platform-macos.desktop-shell .window-control svg {
+  width: 8px;
+  height: 8px;
+  fill: currentColor;
+  opacity: 0;
+  transition: opacity var(--ds-motion-fast) var(--ds-ease);
+}
+
+body.platform-macos.desktop-shell .window-controls:hover .window-control svg,
+body.platform-macos.desktop-shell .window-controls:focus-within .window-control svg {
+  opacity: 1;
+}
+
+body.platform-macos.desktop-shell .window-control:focus-visible {
+  box-shadow: var(--ds-focus-ring);
+}
+
+/* ---- 标题与工具按钮 -------------------------------------------------- */
+body.platform-macos.desktop-shell .brand-title {
+  font-size: var(--ds-text-meta);
+  font-weight: var(--ds-weight-strong);
+  letter-spacing: 0;
+}
+
+body.platform-macos.desktop-shell .topbar-status {
+  padding-right: var(--ds-space-4);
+}
+
+body.platform-macos.desktop-shell .theme-toggle {
+  border-radius: var(--ds-radius-sm);
+}
+
+/* ---- 侧栏：半透明“vibrancy”质感，圆角选中块 ------------------------ */
+body.platform-macos.desktop-shell .tabbar {
+  background: color-mix(in srgb, var(--ds-surface-panel) 72%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+body.platform-macos.desktop-shell .tabbar .nav-item {
+  border-radius: 6px;
+  cursor: default;
+}
+
+body.platform-macos.desktop-shell .tabbar .nav-item:hover:not(.active) {
+  background: color-mix(in srgb, var(--ds-text) 5%, transparent);
+}
+
+body.platform-macos.desktop-shell .tabbar .nav-item.active {
+  background: color-mix(in srgb, var(--ds-text) 10%, transparent);
+  color: var(--ds-text);
+}
+
+body.platform-macos.desktop-shell .tabbar .nav-item.active .nav-icon {
+  color: var(--ds-accent);
+}
+
+/* ---- 交互习惯：macOS 按钮用箭头光标，悬停变化克制，按下才变暗 -------- */
+body.platform-macos :is(.accent-button, .ghost-button, .danger-button, .history-action, .format-toggle-button) {
+  cursor: default;
+}
+
+body.platform-macos .ghost-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-text) 5%, transparent);
+}
+
+body.platform-macos :is(.accent-button, .ghost-button, .danger-button, .history-action):active:not(:disabled) {
+  filter: brightness(0.92);
+  transform: none;
+}
+
+/* 焦点环：外发光，输入框聚焦时同样使用。 */
+body.platform-macos :is(button, select, input, textarea, [role="button"], a):focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+
+body.platform-macos :is(.text-input, .text-area, select.text-input):focus {
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-focus-ring);
+}
+
+/* ---- 滚动条：类似系统“滚动时显示”的悬浮细条 -------------------------- */
+body.platform-macos * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ds-text) 28%, transparent) transparent;
+}
+
+body.platform-macos ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+  background: transparent;
+}
+
+body.platform-macos ::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: var(--ds-radius-full);
+  background: color-mix(in srgb, var(--ds-text) 18%, transparent) padding-box;
+}
+
+body.platform-macos :hover::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--ds-text) 32%, transparent);
+}
+
+body.platform-macos ::-webkit-scrollbar-thumb:hover,
+body.platform-macos ::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background-color: color-mix(in srgb, var(--ds-text) 48%, transparent);
+}
+
+body.platform-macos ::-webkit-scrollbar-track,
+body.platform-macos ::-webkit-scrollbar-corner {
+  background: transparent;
+}
