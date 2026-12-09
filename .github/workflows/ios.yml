@@ -42,52 +42,33 @@ jobs:
           CI: "true"
         run: npx tauri ios init
 
-      - name: Debug iOS project
+      - name: Build unsigned IPA
         working-directory: fanqie-clone
-        run: |
-          ls -la src-tauri/gen/apple || true
-          find src-tauri/gen/apple -maxdepth 4 -name 'project.pbxproj' -print 2>/dev/null || true
-          find src-tauri/gen/apple -maxdepth 2 -type d | head -20 || true
-          npx tauri ios build --help || true
+        env:
+          CI: "true"
+        run: npx tauri ios build --no-sign --export-method debugging --ci
 
-      - name: Build app (unsigned)
-        working-directory: fanqie-clone
+      - name: Collect IPA (fallback: zip the .app)
         run: |
           set -euo pipefail
-          PROJ=$(ls src-tauri/gen/apple/*.xcodeproj | head -n1)
-          SCHEME=$(xcodebuild -project "$PROJ" -list -json \
-            | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['project']['schemes'][0])")
-          echo "Project: $PROJ"
-          echo "Scheme:  $SCHEME"
-          xcodebuild \
-            -project "$PROJ" \
-            -scheme "$SCHEME" \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath "$PWD/ios-build" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            build
-
-      - name: Package unsigned IPA
-        working-directory: fanqie-clone
-        run: |
-          set -euo pipefail
-          APP=$(find ios-build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n1)
-          test -d "$APP"
-          echo "App: $APP"
-          rm -rf Payload FanqieClone-unsigned.ipa
-          mkdir -p Payload
-          cp -R "$APP" Payload/
-          zip -qry FanqieClone-unsigned.ipa Payload
-          ls -lh FanqieClone-unsigned.ipa
+          mkdir -p dist-ipa
+          IPA=$(find fanqie-clone/src-tauri/gen/apple -name '*.ipa' | head -n1 || true)
+          if [ -n "$IPA" ]; then
+            cp "$IPA" dist-ipa/FanqieClone-unsigned.ipa
+          else
+            APP=$(find fanqie-clone/src-tauri/gen/apple -name '*.app' -path '*Release-iphoneos*' | head -n1 || true)
+            echo "App: ${APP:-none}"
+            test -d "$APP"
+            rm -rf out && mkdir -p out/Payload
+            cp -R "$APP" out/Payload/
+            (cd out && zip -qry ../dist-ipa/FanqieClone-unsigned.ipa Payload)
+          fi
+          ls -lh dist-ipa/FanqieClone-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
         with:
           name: FanqieClone-unsigned-ipa
-          path: fanqie-clone/FanqieClone-unsigned.ipa
+          path: dist-ipa/FanqieClone-unsigned.ipa
           if-no-files-found: error
 
   # Optional signed build (requires repository secrets):
